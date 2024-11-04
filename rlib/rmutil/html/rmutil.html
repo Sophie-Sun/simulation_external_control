@@ -1,0 +1,272 @@
+<!DOCTYPE html><html><head><title>R: Utilities for Repeated Measurements Library</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>rmutil {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='rmutil'>Utilities for Repeated Measurements Library</h2>
+
+<h3>Description</h3>
+
+<p><code><a href="../help/+25+5E+25.html">%^%</a></code>			  Power of a Matrix
+</p>
+<p><code><a href="../help/covariates.html">covariates</a></code>		Extract Covariate Matrices from a Data Object
+</p>
+<p><code><a href="../help/covind.html">covind</a></code>			Nesting Indicator for Observations within Individuals in a Data Object
+</p>
+<p><code><a href="../help/dbetabinom.html">dbetabinom</a></code>		Density of Beta Binomial Distribution
+</p>
+<p><code><a href="../help/dboxcox.html">dboxcox</a></code>			Density of Box-Cox Distribution
+</p>
+<p><code><a href="../help/dburr.html">dburr</a></code>			Density of Burr Distribution
+</p>
+<p><code><a href="../help/ddoublebinom.html">ddoublebinom</a></code>		Density of Double Binomial Distribution
+</p>
+<p><code><a href="../help/ddoublepois.html">ddoublepois</a></code>		Density of Double Poisson Distribution
+</p>
+<p><code><a href="../help/delta.html">delta</a></code>			Extract Units of Measurement Vector from a Data Object
+</p>
+<p><code><a href="../help/dftorep.html">dftorep</a></code>			Transform a Dataframe to a repeated Object
+</p>
+<p><code><a href="../help/dgammacount.html">dgammacount</a></code>		Density of Gamma Count Distribution
+</p>
+<p><code><a href="../help/dgextval.html">dgextval</a></code>			Density of Generalized Extreme Value Distribution
+</p>
+<p><code><a href="../help/dggamma.html">dggamma</a></code>			Density of Generalized Gamma Distribution
+</p>
+<p><code><a href="../help/dginvgauss.html">dginvgauss</a></code>		Density of Generalized Inverse Gaussian Distribution
+</p>
+<p><code><a href="../help/dglogis.html">dglogis</a></code>			Density of Generalized Logistic Distribution
+</p>
+<p><code><a href="../help/dgweibull.html">dgweibull</a></code>			Density of Generalized Weibull Distribution
+</p>
+<p><code><a href="../help/dhjorth.html">dhjorth</a></code>			Density of Hjorth Distribution
+</p>
+<p><code><a href="../help/dinvgauss.html">dinvgauss</a></code>			Density of Inverse Gaussian Distribution
+</p>
+<p><code><a href="../help/dlaplace.html">dlaplace</a></code>			Density of Laplace Distribution
+</p>
+<p><code><a href="../help/dlevy.html">dlevy</a></code>			Density of Levy Distribution
+</p>
+<p><code><a href="../help/dmultbinom.html">dmultbinom</a></code>		Density of Multiplicative Binomial Distribution
+</p>
+<p><code><a href="../help/dmultpois.html">dmultpois</a></code>			Density of Multiplicative Poisson Distribution
+</p>
+<p><code><a href="../help/dpareto.html">dpareto</a></code>			Density of Pareto Distribution
+</p>
+<p><code><a href="../help/dpowexp.html">dpowexp</a></code>			Density of Power Exponential Distribution
+</p>
+<p><code><a href="../help/dpvfpois.html">dpvfpois</a></code>			Density of Power Variance Function Poisson Distribution
+</p>
+<p><code><a href="../help/dsimplex.html">dsimplex</a></code>			Density of Simplex Distribution
+</p>
+<p><code><a href="../help/dskewlaplace.html">dskewlaplace</a></code>		Density of Skew Laplace Distribution
+</p>
+<p><code><a href="../help/finterp.html">finterp</a></code>			Formula Interpreter
+</p>
+<p><code><a href="../help/fmobj.html">fmobj</a></code>			Object Finder in Formulae
+</p>
+<p><code><a href="../help/fnenvir.html">fnenvir</a></code>			Check Covariates and Parameters of a Function
+</p>
+<p><code><a href="../help/formula.html">formula</a></code>			Extract Formula Used to Create Time-constant Covariate Matrix in a Data Object
+</p>
+<p><code><a href="../help/gauss.hermite.html">gauss.hermite</a></code>		Calculate Gauss-Hermite Quadrature Points
+</p>
+<p><code><a href="../help/gettvc.html">gettvc</a></code>			Create Time-varying Covariates
+</p>
+<p><code><a href="../help/int.html">int</a></code>			Vectorized One-dimensional Numerical Integration
+</p>
+<p><code><a href="../help/int2.html">int2</a></code>			Vectorized Two-dimensional Numerical Integration
+</p>
+<p><code><a href="../help/iprofile.html">iprofile</a></code>			Produce Individual Time Profiles for Plotting
+</p>
+<p><code><a href="../help/lin.diff.eqn.html">lin.diff.eqn</a></code>		Solution of Autonomous Linear Differential Equations
+</p>
+<p><code><a href="../help/lvna.html">lvna</a></code>			Create a Repeated Object Leaving NAs
+</p>
+<p><code><a href="../help/mexp.html">mexp</a></code>			Matrix Exponentiation
+</p>
+<p><code><a href="../help/mprofile.html">mprofile</a></code>			Produce Marginal Time Profiles for Plotting
+</p>
+<p><code><a href="../help/names.html">names</a></code>			Extract Names of Covariates from a Data Object
+</p>
+<p><code><a href="../help/nesting.html">nesting</a></code>			Extract Nesting Indicators from a Data Object
+</p>
+<p><code><a href="../help/nobs.html">nobs</a></code>			Extract Number of Observations per Individual from a Data Object
+</p>
+<p><code><a href="../help/pbetabinom.html">pbetabinom</a></code>		Distribution Function of Beta Binomial Distribution
+</p>
+<p><code><a href="../help/pboxcox.html">pboxcox</a></code>			Distribution Function of Box-Cox Distribution
+</p>
+<p><code><a href="../help/pburr.html">pburr</a></code>			Distribution Function of Burr Distribution
+</p>
+<p><code><a href="../help/pdoublebinom.html">pdoublebinom</a></code>		Distribution Function of Double Binomial Distribution
+</p>
+<p><code><a href="../help/pdoublepois.html">pdoublepois</a></code>		Distribution Function of Double Poisson Distribution
+</p>
+<p><code><a href="../help/pgammacount.html">pgammacount</a></code>		Distribution Function of Gamma Count Distribution
+</p>
+<p><code><a href="../help/pgextval.html">pgextval</a></code>			Distribution Function of Generalized Extreme Value Distribution
+</p>
+<p><code><a href="../help/pggamma.html">pggamma</a></code>			Distribution Function of Generalized Gamma Distribution
+</p>
+<p><code><a href="../help/pginvgauss.html">pginvgauss</a></code>		Distribution Function of Generalized Inverse Gaussian Distribution
+</p>
+<p><code><a href="../help/pglogis.html">pglogis</a></code>			Distribution Function of Generalized Logistic Distribution
+</p>
+<p><code><a href="../help/pgweibull.html">pgweibull</a></code>			Distribution Function of Generalized Weibull Distribution
+</p>
+<p><code><a href="../help/phjorth.html">phjorth</a></code>			Distribution Function of Hjorth Distribution
+</p>
+<p><code><a href="../help/pinvgauss.html">pinvgauss</a></code>			Distribution Function of Inverse Gaussian Distribution
+</p>
+<p><code><a href="../help/pkpd.html">pkpd</a></code>			Pharmacokinetic Model Functions
+</p>
+<p><code><a href="../help/plaplace.html">plaplace</a></code>			Distribution Function of Laplace Distribution
+</p>
+<p><code><a href="../help/plevy.html">plevy</a></code>			Distribution Function of Levy Distribution
+</p>
+<p><code><a href="../help/plot.residuals.html">plot.residuals</a></code>		Plot Residuals for Carma
+</p>
+<p><code><a href="../help/pmultbinom.html">pmultbinom</a></code>		Distribution Function of Multiplicative Binomial Distribution
+</p>
+<p><code><a href="../help/pmultpois.html">pmultpois</a></code>			Distribution Function of Multiplicative Poisson Distribution
+</p>
+<p><code><a href="../help/ppareto.html">ppareto</a></code>			Distribution Function of Pareto Distribution
+</p>
+<p><code><a href="../help/ppowexp.html">ppowexp</a></code>			Distribution Function of Power Exponential Distribution
+</p>
+<p><code><a href="../help/ppvfpois.html">ppvfpois</a></code>			Distribution Function of Power Variance Function Poisson Distribution
+</p>
+<p><code><a href="../help/psimplex.html">psimplex</a></code>			Distribution Function of Simplex Distribution
+</p>
+<p><code><a href="../help/pskewlaplace.html">pskewlaplace</a></code>		Distribution Function of Skew Laplace Distribution
+</p>
+<p><code><a href="../help/qbetabinom.html">qbetabinom</a></code>		Quantiles of Beta Binomial Distribution
+</p>
+<p><code><a href="../help/qboxcox.html">qboxcox</a></code>			Quantiles of Box-Cox Distribution
+</p>
+<p><code><a href="../help/qburr.html">qburr</a></code>			Quantiles of Burr Distribution
+</p>
+<p><code><a href="../help/qdoublebinom.html">qdoublebinom</a></code>		Quantiles of Double Binomial Distribution
+</p>
+<p><code><a href="../help/qdoublepois.html">qdoublepois</a></code>		Quantiles of Double Poisson Distribution
+</p>
+<p><code><a href="../help/qgammacount.html">qgammacount</a></code>		Quantiles of Gamma Count Distribution
+</p>
+<p><code><a href="../help/qgextval.html">qgextval</a></code>			Quantiles of Generalized Extreme Value Distribution
+</p>
+<p><code><a href="../help/qggamma.html">qggamma</a></code>			Quantiles of Generalized Gamma Distribution
+</p>
+<p><code><a href="../help/qginvgauss.html">qginvgauss</a></code>		Quantiles of Generalized Inverse Gaussian Distribution
+</p>
+<p><code><a href="../help/qglogis.html">qglogis</a></code>			Quantiles of Generalized Logistic Distribution
+</p>
+<p><code><a href="../help/qgweibull.html">qgweibull</a></code>			Quantiles of Generalized Weibull Distribution
+</p>
+<p><code><a href="../help/qhjorth.html">qhjorth</a></code>			Quantiles of Hjorth Distribution
+</p>
+<p><code><a href="../help/qinvgauss.html">qinvgauss</a></code>			Quantiles of Inverse Gaussian Distribution
+</p>
+<p><code><a href="../help/qlaplace.html">qlaplace</a></code>			Quantiles of Laplace Distribution
+</p>
+<p><code><a href="../help/qlevy.html">qlevy</a></code>			Quantiles of Levy Distribution
+</p>
+<p><code><a href="../help/qmultbinom.html">qmultbinom</a></code>		Quantiles of Multiplicative Binomial Distribution
+</p>
+<p><code><a href="../help/qmultpois.html">qmultpois</a></code>			Quantiles of Multiplicative Poisson Distribution
+</p>
+<p><code><a href="../help/qpareto.html">qpareto</a></code>			Quantiles of Pareto Distribution
+</p>
+<p><code><a href="../help/qpowexp.html">qpowexp</a></code>			Quantiles of Power Exponential Distribution
+</p>
+<p><code><a href="../help/qpvfpois.html">qpvfpois</a></code>			Quantiles of Power Variance Function Poisson Distribution
+</p>
+<p><code><a href="../help/qsimplex.html">qsimplex</a></code>			Quantiles of Simplex Distribution
+</p>
+<p><code><a href="../help/qskewlaplace.html">qskewlaplace</a></code>		Quantiles of Skew Laplace Distribution
+</p>
+<p><code><a href="../help/rbetabinom.html">rbetabinom</a></code>		Random Number Generation for Beta Binomial Distribution
+</p>
+<p><code><a href="../help/rboxcox.html">rboxcox</a></code>			Random Number Generation for Box-Cox Distribution
+</p>
+<p><code><a href="../help/rburr.html">rburr</a></code>			Random Number Generation for Burr Distribution
+</p>
+<p><code><a href="../help/rdoublebinom.html">rdoublebinom</a></code>		Random Number Generation for Double Binomial Distribution
+</p>
+<p><code><a href="../help/rdoublepois.html">rdoublepois</a></code>		Random Number Generation for Double Poisson Distribution
+</p>
+<p><code><a href="../help/read.list.html">read.list</a></code>			Read a List of Matrices of Unbalanced Repeated Measurements from a File
+</p>
+<p><code><a href="../help/read.rep.html">read.rep</a></code>			Read a Rectangular Data Set from a File to Create a repeated Object
+</p>
+<p><code><a href="../help/read.surv.html">read.surv</a></code>			Read a List of Vectors of Event Histories from a File
+</p>
+<p><code><a href="../help/response.html">response</a></code>			Extract Response Vector from a Data Object
+</p>
+<p><code><a href="../help/restovec.html">restovec</a></code>			Create a Response Object
+</p>
+<p><code><a href="../help/rgammacount.html">rgammacount</a></code>		Random Number Generation for Gamma Count Distribution
+</p>
+<p><code><a href="../help/rgextval.html">rgextval</a></code>			Random Number Generation for Generalized Extreme Value Distribution
+</p>
+<p><code><a href="../help/rggamma.html">rggamma</a></code>			Random Number Generation for Generalized Gamma Distribution
+</p>
+<p><code><a href="../help/rginvgauss.html">rginvgauss</a></code>		Random Number Generation for Generalized Inverse Gaussian Distribution
+</p>
+<p><code><a href="../help/rglogis.html">rglogis</a></code>			Random Number Generation for Generalized Logistic Distribution
+</p>
+<p><code><a href="../help/rgweibull.html">rgweibull</a></code>			Random Number Generation for Generalized Weibull Distribution
+</p>
+<p><code><a href="../help/rhjorth.html">rhjorth</a></code>			Random Number Generation for Hjorth Distribution
+</p>
+<p><code><a href="../help/rinvgauss.html">rinvgauss</a></code>			Random Number Generation for Inverse Gaussian Distribution
+</p>
+<p><code><a href="../help/rlaplace.html">rlaplace</a></code>			Random Number Generation for Laplace Distribution
+</p>
+<p><code><a href="../help/rlevy.html">rlevy</a></code>			Random Number Generation for Levy Distribution
+</p>
+<p><code><a href="../help/rmna.html">rmna</a></code>			Create a Repeated Object
+</p>
+<p><code><a href="../help/rmultbinom.html">rmultbinom</a></code>		Random Number Generation for Multiplicative Binomial Distribution
+</p>
+<p><code><a href="../help/rmultpois.html">rmultpois</a></code>			Random Number Generation for Multiplicative Poisson Distribution
+</p>
+<p><code><a href="../help/rpareto.html">rpareto</a></code>			Random Number Generation for Pareto Distribution
+</p>
+<p><code><a href="../help/rpowexp.html">rpowexp</a></code>			Random Number Generation for Power Exponential Distribution
+</p>
+<p><code><a href="../help/rpvfpois.html">rpvfpois</a></code>			Random Number Generation for Power Variance Function Poisson Distribution
+</p>
+<p><code><a href="../help/rsimplex.html">rsimplex</a></code>			Random Number Generation for Simplex Distribution
+</p>
+<p><code><a href="../help/rskewlaplace.html">rskewlaplace</a></code>		Random Number Generation for Skew Laplace Distribution
+</p>
+<p><code><a href="../help/runge.kutta.html">runge.kutta</a></code>		Runge-Kutta Method for Solving Differential Equations
+</p>
+<p><code><a href="../help/tcctomat.html">tcctomat</a></code>			Create a Time-constant Covariate (tccov) Object
+</p>
+<p><code><a href="../help/times.html">times</a></code>			Extract Times Vector from a Data Object
+</p>
+<p><code><a href="../help/transform.html">transform</a></code>			Transform Variables in a Data Object
+</p>
+<p><code><a href="../help/tvctomat.html">tvctomat</a></code>			Create a Time-varying Covariate (tvcov) Object
+</p>
+<p><code><a href="../help/wr.html">wr</a></code>			Find the Response Vector and Design Matrix for a Model Formula
+</p>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html><html><head><title>R: Generalized Weibull Distribution</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>Generalized Weibull {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='Generalized+20Weibull'>Generalized Weibull Distribution</h2>
+
+<h3>Description</h3>
+
+<p>These functions provide information about the generalized Weibull
+distribution, also called the exponentiated Weibull, with scale
+parameter equal to <code>m</code>, shape equal to <code>s</code>, and family
+parameter equal to <code>f</code>: density, cumulative distribution,
+quantiles, log hazard, and random generation.
+</p>
+<p>The generalized Weibull distribution has density
+</p>
+<p style="text-align: center;"><code class="reqn">
+f(y) = \frac{\sigma \nu y^{\sigma-1} (1-\exp(-(y/\mu)^\sigma))^{\nu-1}
+\exp(-(y/\mu)^\sigma)}{\mu^\sigma}</code>
+</p>
+
+<p>where <code class="reqn">\mu</code> is the scale parameter of the distribution,
+<code class="reqn">\sigma</code> is the shape, and <code class="reqn">\nu</code> is the family
+parameter.
+</p>
+<p><code class="reqn">\nu=1</code> gives a Weibull distribution, for
+<code class="reqn">\sigma=1</code>, <code class="reqn">\nu&lt;0</code> a generalized F distribution,
+and for <code class="reqn">\sigma&gt;0</code>, <code class="reqn">\nu\leq0</code> a Burr type XII distribution.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>dgweibull(y, s, m, f, log=FALSE)
+pgweibull(q, s, m, f)
+qgweibull(p, s, m, f)
+rgweibull(n, s, m, f)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="Generalized+20Weibull_:_y">y</code></td>
+<td>
+<p>vector of responses.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Weibull_:_q">q</code></td>
+<td>
+<p>vector of quantiles.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Weibull_:_p">p</code></td>
+<td>
+<p>vector of probabilities</p>
+</td></tr>
+<tr><td><code id="Generalized+20Weibull_:_n">n</code></td>
+<td>
+<p>number of values to generate</p>
+</td></tr>
+<tr><td><code id="Generalized+20Weibull_:_m">m</code></td>
+<td>
+<p>vector of location parameters.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Weibull_:_s">s</code></td>
+<td>
+<p>vector of dispersion parameters.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Weibull_:_f">f</code></td>
+<td>
+<p>vector of family parameters.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Weibull_:_log">log</code></td>
+<td>
+<p>if TRUE, log probabilities are supplied.</p>
+</td></tr>
+</table>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../stats/html/Weibull.html">dweibull</a></code> for the Weibull distribution,
+<code><a href="../../stats/html/Fdist.html">df</a></code> for the F distribution,
+<code><a href="../help/dburr.html">dburr</a></code> for the Burr distribution.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>dgweibull(5, 1, 3, 2)
+pgweibull(5, 1, 3, 2)
+qgweibull(0.65, 1, 3, 2)
+rgweibull(10, 1, 3, 2)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

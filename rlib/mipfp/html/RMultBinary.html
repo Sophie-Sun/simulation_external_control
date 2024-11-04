@@ -1,0 +1,161 @@
+<!DOCTYPE html><html><head><title>R: Simulating a multivariate Bernoulli distribution</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>RMultBinary {mipfp}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='RMultBinary'>Simulating a multivariate Bernoulli distribution
+</h2>
+
+<h3>Description</h3>
+
+<p>This function generates a sample from a multinomial distribution of <code class="reqn">K</code>
+dependent binary (Bernoulli) variables
+<code class="reqn">(X_1, X_2, ..., X_K)</code> defined by an array 
+(of 2^K cells) detailing the joint-probabilities.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>RMultBinary(n = 1, mult.bin.dist, target.values = NULL)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="RMultBinary_:_n">n</code></td>
+<td>
+
+<p>Desired sample size. Default = 1.
+</p>
+</td></tr>
+<tr><td><code id="RMultBinary_:_mult.bin.dist">mult.bin.dist</code></td>
+<td>
+
+<p>A list describing the multivariate binary distribution. It can be generated
+by the <code><a href="../help/ObtainMultBinaryDist.html">ObtainMultBinaryDist</a></code> function.
+The list contains at least the element <code>joint.proba</code>, an array 
+detailing the joint-probabilities of the <code class="reqn">K</code> 
+binary variables. The array has <code class="reqn">K</code> dimensions of size 2, referring to 
+the 2 possible outcomes of the considered variable. Hence, the total number 
+of elements is <code class="reqn">2^K</code>.
+Additionnaly the list can also provides the element <code>var.label</code>, a list
+containing the names of the <code class="reqn">K</code> variables.    
+</p>
+</td></tr>
+<tr><td><code id="RMultBinary_:_target.values">target.values</code></td>
+<td>
+
+<p>A list describing the possibles outcomes of each binary variable, for 
+instance {1, 2}. Default = {0, 1}.
+</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p>A list whose elements are detailed herehunder.
+</p>
+<table>
+<tr><td><code>binary.sequences</code></td>
+<td>
+
+<p>The generated <code class="reqn">K \times n</code> random sequence.
+</p>
+</td></tr>
+<tr><td><code>possible.binary.sequences</code></td>
+<td>
+
+<p>The possible binary sequences, i.e. the domain.
+</p>
+</td></tr>
+<tr><td><code>chosen.random.index</code></td>
+<td>
+
+<p>The index of the random draws in the domain.
+</p>
+</td></tr>
+</table>
+
+
+<h3>Author(s)</h3>
+
+<p>Thomas Suesse 
+</p>
+<p>Maintainer: Johan Barthelemy &lt;johan@uow.edu.au&gt;.
+</p>
+
+
+<h3>References</h3>
+
+<p>Lee, A.J. (1993).
+Generating Random Binary Deviates Having Fixed Marginal Distributions and 
+Specified Degrees of Association.
+<em>The American Statistician</em>  47 (3): 209-215.
+</p>
+<p>Qaqish, B. F., Zink, R. C., and Preisser, J. S. (2012).
+Orthogonalized residuals for estimation of marginally specified association
+parameters in multivariate binary data.
+<em>Scandinavian Journal of Statistics</em> 39, 515-527.
+</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../help/ObtainMultBinaryDist.html">ObtainMultBinaryDist</a></code> for estimating the 
+joint-distribution required by this function.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'># from Qaqish et al. (2012)
+or &lt;- matrix(c(Inf, 0.281, 2.214, 2.214,
+               0.281, Inf, 2.214, 2.214,
+               2.214, 2.214, Inf, 2.185,
+               2.214, 2.214, 2.185, Inf), nrow = 4, ncol = 4, byrow = TRUE)
+rownames(or) &lt;- colnames(or) &lt;- c("Parent1", "Parent2", "Sibling1", "Sibling2")
+
+# hypothetical marginal probabilities
+p &lt;- c(0.2, 0.4, 0.6, 0.8)
+
+# estimating the joint-distribution
+p.joint &lt;- ObtainMultBinaryDist(odds = or, marg.probs = p)
+
+# simulating 100,000 draws from the obtained joint-distribution
+y.sim &lt;- RMultBinary(n = 1e5, mult.bin.dist = p.joint)$binary.sequences
+
+# checking results
+cat('dim y.sim =', dim(y.sim)[1], 'x', dim(y.sim)[2], '\n')
+cat('Estimated marginal probs from simulated data\n')
+apply(y.sim,2,mean)
+cat('True probabilities\n')
+print(p)
+cat('Estimated correlation from simulated data\n')
+cor(y.sim)
+cat('True correlation\n')
+Odds2Corr(or,p)$corr
+
+# generating binary outcomes with outcome different than 0, 1
+RMultBinary(n = 10, mult.bin.dist = p.joint, 
+            target.values = list(c("A", "B"), c(0, 1), c(1, 2), c(100, 101)))
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>mipfp</em> version 3.2.1 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

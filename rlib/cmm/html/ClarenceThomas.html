@@ -1,0 +1,146 @@
+<!DOCTYPE html><html><head><title>R: Opinion on Supreme Court nominee Clarence Thomas, two-wave...</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>ClarenceThomas {cmm}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='ClarenceThomas'>Opinion on Supreme Court nominee Clarence Thomas, two-wave panel study</h2>
+
+<h3>Description</h3>
+
+<p>Clarence Thomas was nominated in 1991 as member of the U.S. Supreme Court by President George H. W. Bush.
+The nomination provoked some public debate because of Clarence Thomas' race (black) and because of his
+allegedly extremely conservative social and political views. A panel of U.S.citizens was interviewed
+regarding their opinion on Clarence Thomas' candidacy during September 3-5 (A) and on October 9 (B).
+After the first wave, more precisely on September 25, a charge of sexual harassment was brought against
+Clarence Thomas by his former aide, Anita Hill. Source: CBS News and New York Times 2001.
+</p>
+<p>The data are tabulated in Bergsma, Croon, and Hagenaars (2009, Table 5.6) and were also used in
+Bergsma &amp; Croon (2005).
+</p>
+<p>Section 5.2.1 in Bergsma, Croon, and Hagenaars (2009).
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>data(ClarenceThomas)</code></pre>
+
+
+<h3>Format</h3>
+
+<p>A data frame with 991 observations on the following variables.
+</p>
+
+<dl>
+<dt><code>A</code></dt><dd><p>Opinion on Clarence Thomas during first wave, Sept 3-5, 1991  (factor):
+1 = Favorable;
+2 = Unfavorable;
+3 = Undecided;
+4 = Haven't heard enough;
+</p>
+</dd>
+<dt><code>B</code></dt><dd><p>Opinion on Clarence Thomas during second wave, Oct 9, 1991  (factor):
+1 = Favorable;
+2 = Unfavorable;
+3 = Undecided;
+4 = Haven't heard enough;
+</p>
+</dd>
+</dl>
+
+
+
+<h3>Source</h3>
+
+<p>CBS News and New York Times 2001.
+</p>
+
+
+<h3>References</h3>
+
+<p>Bergsma, W. P., Croon, M. A., &amp; Hagenaars, J. A. P. (2009).
+<em>Marginal models for dependent, clustered, and longitudinal categorical data.</em>
+Berlin: Springer
+</p>
+<p>Bergsma, W. P., &amp; Croon, M. A. (2005).
+Analyzing categorical data by marginal models.
+In L. A. van der Ark, M. A. Croon, &amp; K. Sijtsma (Eds.),
+<em>New developments in categorical data analysis for the social and behavioral sciences.</em>
+Mahwah, NJ: Erlbaum.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>data(ClarenceThomas)
+
+################################################################
+## Marginal homogeneity: O1=O2
+
+# at24 produces vectorized 2x4 table TR (Time x Response)
+at24 &lt;- MarginalMatrix(c("A", "B"), list(c("A"), c("B")), c(4, 4));
+
+# marginal homogeneity
+bt1 &lt;- ConstraintMatrix(c("T", "R"), list(c("T"), c("R")), c(2, 4));
+model1 &lt;- list(bt1, "log", at24);
+
+# only first two categories are equated
+bt2 &lt;- rbind(
+   c(1, 0, 0, 0,  -1, 0, 0, 0),
+   c(0, 1, 0, 0,   0,-1, 0, 0));
+model2 &lt;- c(bt2, "log", at24);
+
+pi11 &lt;- MarginalModelFit(ClarenceThomas, model1,
+    MaxSteps = 500,
+    ShowProgress = 20,
+    MaxStepSize = .5,
+    CoefficientDimensions = c(2, 4),
+    Labels = c("T", "R"),
+    Title = "Clarence Thomas data, MH");
+
+
+################################################################
+## Marginal homogeneity: P1=P2
+# P1 and P2 are O1 and O2 conditioned on not being in category 4
+
+# at24 produces vectorized 2x4 table TR (Time x Response
+at24 &lt;- MarginalMatrix(c("A", "B"), list(c("A"), c("B")), c(4, 4));
+
+# specify conditional probabilities using generalized exp-log notation
+at1 &lt;- rbind(c(1, 0, 0, 0), c(0, 1, 0, 0), c(0, 0, 1, 0), c(1, 1, 1, 0));
+at1 &lt;- DirectSum(at1, at1);
+at2 &lt;- rbind(c(1, 0, 0, -1), c(0, 1, 0, -1), c(0, 0, 1, -1));
+at2 &lt;- DirectSum(at2, at2);
+coeff &lt;- list(list(diag(6), at2, at1), list("exp", "log", "identity"));
+
+# marginal homogeneity
+bt1 &lt;- ConstraintMatrix(c("T", "R"), list(c("T"), c("R")), c(2, 3));
+
+model1 &lt;- list(bt1, coeff, at24);
+
+pi11 &lt;- MarginalModelFit(ClarenceThomas, model1,
+    MaxSteps = 500,
+    ShowProgress = 20,
+    MaxStepSize = .5,
+    CoefficientDimensions = c(2, 3),
+    Labels = c("T", "R"),
+    Title = "Clarence Thomas data, MH");
+
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>cmm</em> version 1.0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

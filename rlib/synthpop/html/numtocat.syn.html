@@ -1,0 +1,125 @@
+<!DOCTYPE html><html><head><title>R: Group numeric variables before synthesis</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>numtocat.syn {synthpop}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='numtocat.syn'>Group numeric variables before synthesis</h2>
+
+<h3>Description</h3>
+
+<p>Selected numeric variables are grouped into factors with ranges selected from 
+the data.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>numtocat.syn(data, numtocat = NULL, print.flag = TRUE, cont.na = NULL, 
+             catgroups = 5, style.groups = "quantile") 
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="numtocat.syn_:_data">data</code></td>
+<td>
+<p>a data frame.</p>
+</td></tr>
+<tr><td><code id="numtocat.syn_:_numtocat">numtocat</code></td>
+<td>
+<p>a vector of numbers or variable names of numeric variables 
+to be grouped into factors. If <code>NULL</code> all the numeric variables in data 
+will be grouped.</p>
+</td></tr>
+<tr><td><code id="numtocat.syn_:_print.flag">print.flag</code></td>
+<td>
+<p>if TRUE a list of grouped variables is printed.</p>
+</td></tr>
+<tr><td><code id="numtocat.syn_:_cont.na">cont.na</code></td>
+<td>
+<p>a named list that gives the values of the named variables to be 
+treated as separate categories, often missing values like <code>-8</code>. See the 
+corresponding parameter of <code>syn()</code>.</p>
+</td></tr>
+<tr><td><code id="numtocat.syn_:_catgroups">catgroups</code></td>
+<td>
+<p>a single integer or a vector of integers indicating the target 
+number of groups for the variables in numtocat in the same order as numtocat, 
+or as their relative postions in data. The achieved number of groups may be 
+different if, for example there are fewer than <code>ngroups</code> distinct values.</p>
+</td></tr>
+<tr><td><code id="numtocat.syn_:_style.groups">style.groups</code></td>
+<td>
+<p>parameter of the function <code>classInt()</code> that determines 
+how the breaks used to categorise each variable are chosen. See the help file 
+for <code>classInt()</code> for details. The default setting <code>"quantile"</code> makes 
+groups of approximately equal size. To divide into approximately equal ranges 
+we suggest using <code>"fisher"</code>.</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p>A list with the following components:
+</p>
+<table>
+<tr><td><code>data</code></td>
+<td>
+<p>a data frame with the numeric variables replaced by factors grouped 
+into ranges.</p>
+</td></tr>
+<tr><td><code>breaks</code></td>
+<td>
+<p>a named list of the breaks used to divide each numeric variable 
+into categories.</p>
+</td></tr>
+<tr><td><code>levels</code></td>
+<td>
+<p>a named list of the levels for the categories of each numeric 
+variable.</p>
+</td></tr>
+<tr><td><code>orig</code></td>
+<td>
+<p>a data frame with the original numeric data.</p>
+</td></tr>
+<tr><td><code>cont.na</code></td>
+<td>
+<p>a named list of the levels for the categorical version of each 
+numeric variable.</p>
+</td></tr>
+<tr><td><code>numtocat</code></td>
+<td>
+<p>names of the variables changed to categories.</p>
+</td></tr>
+<tr><td><code>ind</code></td>
+<td>
+<p>positions in data of  the variables changed to categories.</p>
+</td></tr>
+</table>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>SD2011.cat &lt;- numtocat.syn(SD2011, cont.na = list(income = -8 , unempdur = -8, 
+nofriend = -8))
+summary(SD2011.cat$data)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>synthpop</em> version 1.8-0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

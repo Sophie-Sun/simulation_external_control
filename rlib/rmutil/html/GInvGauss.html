@@ -1,0 +1,115 @@
+<!DOCTYPE html><html><head><title>R: Generalized Inverse Gaussian Distribution</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>Generalized Inverse Gaussian {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='Generalized+20Inverse+20Gaussian'>Generalized Inverse Gaussian Distribution</h2>
+
+<h3>Description</h3>
+
+<p>These functions provide information about the generalized inverse
+Gaussian distribution with mean equal to <code>m</code>, dispersion equal to
+<code>s</code>, and family parameter equal to <code>f</code>: density,
+cumulative distribution, quantiles, log hazard, and random generation.
+</p>
+<p>The generalized inverse Gaussian distribution has density
+</p>
+<p style="text-align: center;"><code class="reqn">
+f(y) =
+\frac{y^{\nu-1}}{2 \mu^\nu K(1/(\sigma \mu),abs(\nu))}
+	\exp(-(1/y+y/\mu^2)/(2*\sigma))</code>
+</p>
+
+<p>where <code class="reqn">\mu</code> is the mean of the distribution,
+<code class="reqn">\sigma</code> the dispersion, <code class="reqn">\nu</code> is the family
+parameter, and <code class="reqn">K()</code> is the fractional Bessel function of
+the third kind.
+</p>
+<p><code class="reqn">\nu=-1/2</code> yields an inverse Gaussian distribution,
+<code class="reqn">\sigma=\infty</code>, <code class="reqn">\nu&gt;0</code> a gamma
+distribution, and <code class="reqn">\nu=0</code> a hyperbola distribution.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>dginvgauss(y, m, s, f, log=FALSE)
+pginvgauss(q, m, s, f)
+qginvgauss(p, m, s, f)
+rginvgauss(n, m, s, f)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="Generalized+20Inverse+20Gaussian_:_y">y</code></td>
+<td>
+<p>vector of responses.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Inverse+20Gaussian_:_q">q</code></td>
+<td>
+<p>vector of quantiles.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Inverse+20Gaussian_:_p">p</code></td>
+<td>
+<p>vector of probabilities</p>
+</td></tr>
+<tr><td><code id="Generalized+20Inverse+20Gaussian_:_n">n</code></td>
+<td>
+<p>number of values to generate</p>
+</td></tr>
+<tr><td><code id="Generalized+20Inverse+20Gaussian_:_m">m</code></td>
+<td>
+<p>vector of means.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Inverse+20Gaussian_:_s">s</code></td>
+<td>
+<p>vector of dispersion parameters.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Inverse+20Gaussian_:_f">f</code></td>
+<td>
+<p>vector of family parameters.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Inverse+20Gaussian_:_log">log</code></td>
+<td>
+<p>if TRUE, log probabilities are supplied.</p>
+</td></tr>
+</table>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../help/dinvgauss.html">dinvgauss</a></code> for the inverse Gaussian distribution.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>dginvgauss(10, 3, 1, 1)
+pginvgauss(10, 3, 1, 1)
+qginvgauss(0.4, 3, 1, 1)
+rginvgauss(10, 3, 1, 1)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

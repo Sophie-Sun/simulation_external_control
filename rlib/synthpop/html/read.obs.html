@@ -1,0 +1,83 @@
+<!DOCTYPE html><html><head><title>R: Importing original data sets form external files</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>read.obs {synthpop}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='read.obs'>Importing original data sets form external files</h2>
+
+<h3>Description</h3>
+
+<p>Imports data data sets form external files into a data frame. 
+Currently supported files include: sav (SPSS), dta (Stata), xpt (SAS),
+csv (comma-separated file), tab (tab-delimited file) and 
+txt (delimited text files). For SPSS, Stata and SAS it uses functions from 
+the <code>foreign</code> package with some adjustments where necessary.</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>read.obs(file, convert.factors = TRUE, lab.factors = FALSE, 
+export.lab = FALSE, ...)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="read.obs_:_file">file</code></td>
+<td>
+<p>the name of the file (including extension) which the data are 
+to be read from.</p>
+</td></tr>
+<tr><td><code id="read.obs_:_convert.factors">convert.factors</code></td>
+<td>
+<p>a logical value indicating whether variables with 
+value labels in Stata and SPSS should be converted into R factors with 
+those levels.</p>
+</td></tr>
+<tr><td><code id="read.obs_:_lab.factors">lab.factors</code></td>
+<td>
+<p>a logical value indicating whether variables with 
+complete value labels but imported using their numeric codes 
+(<code>convert.factors = FALSE</code>) should be converted 
+from numeric to factor variables.</p>
+</td></tr>
+<tr><td><code id="read.obs_:_export.lab">export.lab</code></td>
+<td>
+<p>a logical variable indicating whether labels from SPSS or 
+Stata should be exported to an external file.</p>
+</td></tr>
+<tr><td><code id="read.obs_:_...">...</code></td>
+<td>
+<p>additional parameters passed to read functions.</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p>A data frame with an imported data set. For SPSS, Stata and SAS it has 
+attributes with labels.</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../synthpop/help/write.syn.html">write.syn</a></code>
+</p>
+
+<hr /><div style="text-align: center;">[Package <em>synthpop</em> version 1.8-0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

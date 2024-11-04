@@ -1,0 +1,125 @@
+<!DOCTYPE html><html><head><title>R: Women's labor participation: 1967-1971</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>LaborParticipation {cmm}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='LaborParticipation'>Women's labor participation: 1967-1971</h2>
+
+<h3>Description</h3>
+
+<p>The labor participation (yes/no) of 1583 women was measured in five consecutive year, 1967-1971, 
+leading to a <code class="reqn">2\times 2\times 2\times 2\times 2</code> table.
+</p>
+<p>The data are tabulated in Bergsma, Croon, and Hagenaars (2009, p. 128).
+</p>
+<p>Section 4.3 in Bergsma, Croon and Hagenaars, 2009
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>data(LaborParticipation)</code></pre>
+
+
+<h3>Format</h3>
+
+<p>A data frame with 1583 observations on the following variables.
+</p>
+
+<dl>
+<dt><code>Year1967</code></dt><dd><p>Participated in 1967 (factor):
+1 = No;
+2 = Yes.
+</p>
+</dd>
+<dt><code>Year1968</code></dt><dd><p>Participated in 1968 (factor):
+1 = No;
+2 = Yes.
+</p>
+</dd>
+<dt><code>Year1969</code></dt><dd><p>Participated in 1969 (factor):
+1 = No;
+2 = Yes.
+</p>
+</dd>
+<dt><code>Year1970</code></dt><dd><p>Participated in 1970 (factor):
+1 = No;
+2 = Yes.
+</p>
+</dd>
+<dt><code>Year1971</code></dt><dd><p>Participated in 1971 (factor):
+1 = No;
+2 = Yes.
+</p>
+</dd>
+</dl>
+
+
+
+<h3>Source</h3>
+
+<p>Heckman &amp; Willis (1977).
+</p>
+
+
+<h3>References</h3>
+
+<p>Bergsma, W. P., Croon, M. A., &amp; Hagenaars, J. A. P. (2009).
+<em>Marginal models for dependent, clustered, and longitudinal categorical data.</em>
+New York: Springer.
+</p>
+<p>Heckman, J. J. &amp; Willis, R. J. (1977).
+A beta-logistic model for the analysis of sequential labor force participation by married women.
+<em>Journal of Political Economy, 85</em>, 27-58.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>data(LaborParticipation)
+n &lt;- c(t(ftable(LaborParticipation)))
+
+##########################################################
+#Sample kappa values
+
+#matrix for obtaining transition matrices for consecutive years
+at &lt;- MarginalMatrix(var = c("67", "68", "69", "70", "71"),
+  marg = list(c("67", "68") ,c("68", "69"), c("69", "70"), c("70", "71")),
+  dim = c(2, 2, 2, 2, 2))
+
+coeff &lt;- SpecifyCoefficient("CohenKappa", arg = 2, rep = 4);
+stats &lt;- SampleStatistics(n, list(coeff,at), ShowParameters = FALSE)
+
+
+##########################################################
+#Fitting models for kappa
+#matrix for obtaining transition matrices for consecutive years
+at &lt;- MarginalMatrix(var = c("67", "68", "69", "70", "71"),
+  marg = list(c("67", "68") ,c("68", "69"), c("69", "70"), c("70", "71")),
+  dim = c(2, 2, 2, 2, 2))
+
+coeff &lt;- SpecifyCoefficient("CohenKappa", arg = 2, rep = 4);
+
+bt1 &lt;- ConstraintMatrix(var = c(1), suffconfigs = c(), dim = c(4)); #equal kappas
+bt2 &lt;-  rbind(c(1,-2,1,0), c(0,1,-2,1));  #linear trend for kappas
+model &lt;- list(bt1, coeff,at)
+
+m = MarginalModelFit(n, model, ShowParameters = FALSE, ShowProgress = 10)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>cmm</em> version 1.0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

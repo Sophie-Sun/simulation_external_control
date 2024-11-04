@@ -1,0 +1,144 @@
+<!DOCTYPE html><html><head><title>R: Beta Binomial Distribution</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>Beta Binomial {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='Beta+20Binomial'>Beta Binomial Distribution</h2>
+
+<h3>Description</h3>
+
+<p>These functions provide information about the beta binomial
+distribution with parameters <code>m</code> and <code>s</code>: density,
+cumulative distribution, quantiles, and random generation.
+Compared to the parameterization of 'VGAM::pbetabinom.ab',
+<code>m = alpha/(alpha+beta)</code> and <code>s = (alpha+beta)</code>.
+See examples.
+</p>
+<p>The beta binomial distribution with total <code class="reqn">= n</code> and
+<code>prob</code> <code class="reqn">= m</code> has density
+</p>
+<p style="text-align: center;"><code class="reqn">p(y) = \frac{B(y+\sigma \mu, n-y+\sigma*(1-\mu)) {n \choose y}
+}{B(s m,s (1-m))}%
+</code>
+</p>
+
+<p>for <code class="reqn">y = 0, \ldots, n</code> where <code class="reqn">B()</code> is the beta function.</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>dbetabinom(y, size, m, s, log=FALSE)
+pbetabinom(q, size, m, s)
+qbetabinom(p, size, m, s)
+rbetabinom(n, size, m, s)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="Beta+20Binomial_:_y">y</code></td>
+<td>
+<p>vector of frequencies</p>
+</td></tr>
+<tr><td><code id="Beta+20Binomial_:_q">q</code></td>
+<td>
+<p>vector of quantiles</p>
+</td></tr>
+<tr><td><code id="Beta+20Binomial_:_p">p</code></td>
+<td>
+<p>vector of probabilities</p>
+</td></tr>
+<tr><td><code id="Beta+20Binomial_:_n">n</code></td>
+<td>
+<p>number of values to generate</p>
+</td></tr>
+<tr><td><code id="Beta+20Binomial_:_size">size</code></td>
+<td>
+<p>vector of totals</p>
+</td></tr>
+<tr><td><code id="Beta+20Binomial_:_m">m</code></td>
+<td>
+<p>vector of probabilities of success; Compared to the parameterization of 'VGAM::pbetabinom.ab',
+<code>m = alpha/(alpha+beta)</code> where <code>shape1=alpha</code> and <code>shape2=beta</code>. See examples.</p>
+</td></tr>
+<tr><td><code id="Beta+20Binomial_:_s">s</code></td>
+<td>
+<p>vector of overdispersion parameters; Compared to the parameterization of 'VGAM::pbetabinom.ab', <code>s = (alpha+beta)</code> where <code>shape1=alpha</code> and <code>shape2=beta</code>. See examples.</p>
+</td></tr>
+<tr><td><code id="Beta+20Binomial_:_log">log</code></td>
+<td>
+<p>if TRUE, log probabilities are supplied.</p>
+</td></tr>
+</table>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../stats/html/Binomial.html">dbinom</a></code> for the binomial, <code><a href="../help/ddoublebinom.html">ddoublebinom</a></code> for
+the double binomial, and <code><a href="../help/dmultbinom.html">dmultbinom</a></code>
+for the multiplicative binomial distribution.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'># compute P(45 &lt; y &lt; 55) for y beta binomial(100,0.5,1.1)
+sum(dbetabinom(46:54, 100, 0.5, 1.1))
+pbetabinom(54,100,0.5,1.1)-pbetabinom(45,100,0.5,1.1)
+pbetabinom(2,10,0.5,1.1)
+qbetabinom(0.33,10,0.5,1.1)
+rbetabinom(10,10,0.5,1.1)
+## compare to VGAM
+## Not run: 
+# The beta binomial distribution with total = n and prob = m has density
+# 
+# p(y) = B(y+s m,n-y+s (1-m)) Choose(n,y) / B(s m,s (1-m))
+# 
+# for y = 0, …, n where B() is the beta function.
+
+## in `rmutil` from the .Rd file (excerpt above), the "alpha" is s*m
+## in `rmutil` from the .Rd file (excerpt above), the "beta"  is s*(1-m)
+
+## in `VGAM`, rho is 1/(1+alpha+beta)
+
+qq = 2.2
+zz = 100
+
+alpha = 1.1
+beta  = 2
+VGAM::pbetabinom.ab(q=qq, size=zz, shape1=alpha, shape2=beta)
+
+## for VGAM `rho`
+rr = 1/(1+alpha+beta)
+VGAM::pbetabinom   (q=qq, size=zz, prob=mm, rho = rr)
+
+## for rmutil `m` and `s`:
+mm = alpha / (alpha+beta)
+ss = (alpha+beta)
+rmutil::pbetabinom(q=qq, size=zz, m=mm, s=ss )
+
+## End(Not run)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

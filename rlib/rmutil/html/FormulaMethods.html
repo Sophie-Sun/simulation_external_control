@@ -1,0 +1,115 @@
+<!DOCTYPE html><html><head><title>R: Methods for formulafn Functions</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>FormulaMethods {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='FormulaMethods'>Methods for formulafn Functions</h2>
+
+<h3>Description</h3>
+
+<p>Methods for accessing the contents of a function created from formula
+produced by <code><a href="../help/finterp.html">finterp</a></code> or a function modified by
+<code><a href="../help/fnenvir.html">fnenvir</a></code>.
+</p>
+<p><code>covariates</code>: extract the names of the covariates.
+</p>
+<p><code>formula</code>: extract the formula used to produce the function
+(<code><a href="../help/finterp.html">finterp</a></code> only).
+</p>
+<p><code>model</code>: extract the model function or model matrix if W&amp;R
+notation was used.
+</p>
+<p><code>parameters</code>: extract the names of the parameters.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>## S3 method for class 'formulafn'
+covariates(z, ...)
+## S3 method for class 'formulafn'
+formula(x, ...)
+model(z, ...)
+parameters(z, ...)
+## S3 method for class 'formulafn'
+print(x, ...)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="FormulaMethods_:_x">x</code>, <code id="FormulaMethods_:_z">z</code></td>
+<td>
+<p>A function of class, <code>formulafn</code>.</p>
+</td></tr>
+<tr><td><code id="FormulaMethods_:_...">...</code></td>
+<td>
+<p>Arguments to other functions.</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p>These methods extract information about functions of class, <code>formulafn</code>,
+created by <code><a href="../help/finterp.html">finterp</a></code> or <code><a href="../help/fnenvir.html">fnenvir</a></code>.
+</p>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../help/finterp.html">finterp</a></code>, <code><a href="../help/fnenvir.html">fnenvir</a></code>.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>x1 &lt;- rpois(20,2)
+x2 &lt;- rnorm(20)
+#
+# Wilkinson and Rogers formula with three parameters
+fn1 &lt;- finterp(~x1+x2)
+fn1
+covariates(fn1)
+formula(fn1)
+model(fn1)
+parameters(fn1)
+#
+# nonlinear formula with unknowns
+fn2 &lt;- finterp(~exp(b0+b1*x1+b2*x2))
+fn2
+covariates(fn2)
+formula(fn2)
+model(fn2)
+parameters(fn2)
+#
+# function transformed by fnenvir
+fn3 &lt;- fnenvir(function(p) p[1]+p[2]*x1)
+covariates(fn3)
+formula(fn3)
+model(fn3)
+parameters(fn3)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

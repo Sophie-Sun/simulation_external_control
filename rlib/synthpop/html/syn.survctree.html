@@ -1,0 +1,170 @@
+<!DOCTYPE html><html><head><title>R: Synthesis of survival time by classification and regression...</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>syn.survctree {synthpop}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='syn.survctree'>Synthesis of survival time by classification and regression trees (CART)</h2>
+
+<h3>Description</h3>
+
+<p>Generates synthetic event indicator and time to event data using 
+classification and regression trees (without or with bootstrap).
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>syn.survctree(y, yevent, x, xp, proper = FALSE, minbucket = 5, ...)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="syn.survctree_:_y">y</code></td>
+<td>
+<p>a vector of length <code>n</code> with original time data.</p>
+</td></tr>
+<tr><td><code id="syn.survctree_:_yevent">yevent</code></td>
+<td>
+<p>a vector of length <code>n</code> with original event indicator data.</p>
+</td></tr>
+<tr><td><code id="syn.survctree_:_x">x</code></td>
+<td>
+<p>a matrix (<code>n</code> x <code>p</code>) of original covariates.</p>
+</td></tr>
+<tr><td><code id="syn.survctree_:_xp">xp</code></td>
+<td>
+<p>a matrix (<code>k</code> x <code>p</code>) of synthesised covariates.</p>
+</td></tr>
+<tr><td><code id="syn.survctree_:_proper">proper</code></td>
+<td>
+<p>for proper synthesis (<code>proper = TRUE</code>) a CART 
+model is fitted to a bootstrapped sample of the original data.</p>
+</td></tr>  
+<tr><td><code id="syn.survctree_:_minbucket">minbucket</code></td>
+<td>
+<p>the minimum number of observations in
+any terminal node. See <code><a href="../../party/help/ctree_control.html">ctree_control</a></code>
+for details.</p>
+</td></tr>
+<tr><td><code id="syn.survctree_:_...">...</code></td>
+<td>
+<p>additional parameters passed to <code><a href="../../party/help/ctree.html">ctree</a></code>.</p>
+</td></tr>
+</table>
+
+
+<h3>Details</h3>
+
+<p>The procedure for synthesis by a CART model is as follows: 
+</p>
+<ol>
+<li><p> Fit a tree-structured survival model by 
+binary recursive partitioning (the terminal nodes include 
+Kaplan-Meier estimates of the survival time). 
+</p>
+</li>
+<li><p> For each <code>xp</code> find the terminal node. </p>
+</li>
+<li><p> Randomly 
+draw a donor from the members of the node and take the observed 
+value of <code>yevent</code> and <code>y</code> from that draw as the 
+synthetic values.</p>
+</li></ol>
+    
+<p>The function is used in <code>syn()</code> to generate survival times 
+by setting elements of method in <code>syn()</code> to <code>"survctree"</code>.
+Additional parameters related to <code><a href="../../party/help/ctree.html">ctree</a></code> function, 
+e.g. <code>minbucket</code> can be supplied to <code>syn()</code> as 
+<code>survctree.minbucket</code>.
+</p>
+<p>Where the survival variable is censored this information must be supplied 
+to <code>syn()</code> as a named list (event) that gives the name of the variable 
+for each event indicator. Event variables can be a numeric variable with 
+values 1/0 (1 = event), TRUE/FALSE (TRUE = event) or a factor with 2 levels 
+(level 2 = event). The event variable(s) will be synthesised along with the 
+survival time(s).
+</p>
+
+
+<h3>Value</h3>
+
+<p>A list with the following components:
+</p>
+<table>
+<tr><td><code>syn.time</code></td>
+<td>
+<p>a vector of length <code>k</code> with synthetic time values.</p>
+</td></tr>
+<tr><td><code>syn.event</code></td>
+<td>
+<p>a vector of length <code>k</code> with synthetic event indicator
+values.</p>
+</td></tr>
+<tr><td><code>fit</code></td>
+<td>
+<p>the fitted model which is an item of class <code>ctree.object</code>.</p>
+</td></tr>
+</table>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../synthpop/help/syn.html">syn</a></code>, <code><a href="../../synthpop/help/syn.ctree.html">syn.ctree</a></code>
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>### This example uses the data set 'mgus2' from the survival package.
+### It has a follow-up time variable 'futime' and an event indicator 'death'.
+library(survival)
+
+### first exclude the 'id' variable and run a dummy synthesis to get 
+### a method vector
+ods &lt;- mgus2[-1]
+s0 &lt;- syn(ods)
+
+### create new method vector including 'survctree' for 'futime' and create 
+### an event list for it; the names of the list element must correspond to 
+### the name of the follow-up variable for which the event indicator
+### need to be specified.
+meth &lt;- s0$method
+meth[names(meth) == "futime"] &lt;- "survctree"
+evlist &lt;- list(futime = "death")
+
+s1 &lt;- syn(ods, method = meth, event = evlist)
+
+### evaluate outputs
+## compare selected variables
+compare(s1, ods, vars = c("futime", "death", "sex", "creat"))
+
+## compare original and synthetic follow up time by an event indicator
+multi.compare(s1, ods, var = "futime", by = "death")
+
+## compare survival curves for original and synthetic data
+par(mfrow = c(2,1))
+plot(survfit(Surv(futime, death) ~ sex, data = ods), 
+     col = 1:2, xlim = c(0,450), main = "Original data")
+legend("topright", levels(ods$sex), col = 1:2, lwd = 1, bty = "n")
+plot(survfit(Surv(futime, death) ~ sex, data = s1$syn), 
+     col = 1:2, xlim = c(0,450), main = "Synthetic data")
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>synthpop</em> version 1.8-0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

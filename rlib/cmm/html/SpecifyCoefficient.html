@@ -1,0 +1,150 @@
+<!DOCTYPE html><html><head><title>R: SpecifyCoefficient</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>SpecifyCoefficient {cmm}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='SpecifyCoefficient'>SpecifyCoefficient</h2>
+
+<h3>Description</h3>
+
+<p>Gives the generalized exp-log specification for various coefficients</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>SpecifyCoefficient(name, arg = NULL, rep = 1, data = NULL)</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="SpecifyCoefficient_:_name">name</code></td>
+<td>
+<p>character: name of desired coefficient</p>
+</td></tr>
+<tr><td><code id="SpecifyCoefficient_:_arg">arg</code></td>
+<td>
+<p>an argument specific to the coefficient, e.g., a vector of scores or number of rows and colums. </p>
+</td></tr>
+<tr><td><code id="SpecifyCoefficient_:_data">data</code></td>
+<td>
+<p>data set. Necessary for MEL estimation</p>
+</td></tr>
+<tr><td><code id="SpecifyCoefficient_:_rep">rep</code></td>
+<td>
+<p>number of repetitions of the coefficient</p>
+</td></tr>
+</table>
+
+
+<h3>Details</h3>
+
+<p>Currently the following coefficients are implemented:
+</p>
+<pre>
+ SpecifyCoefficient("Mean",arg = scores)
+ SpecifyCoefficient("Variance", arg = scores)
+ SpecifyCoefficient("StandardDeviation", arg = scores)
+ SpecifyCoefficient("GiniMeanDifference", arg = scores)
+ SpecifyCoefficient("Entropy", arg = k)
+ SpecifyCoefficient("DiversityIndex", arg = k)
+ SpecifyCoefficient("Covariance",arg = list(xscores,yscores))
+ SpecifyCoefficient("Correlation",arg = list(xscores,yscores))
+ SpecifyCoefficient("KendallTau",arg = list(r,c))
+ SpecifyCoefficient("GoodmanKruskalGammma",arg = list(r,c))
+ SpecifyCoefficient("CohenKappa",r)
+ SpecifyCoefficient("CronbachAlpha",arg = list(items,item.scores), data = X) 
+ SpecifyCoefficient("Hij")
+ SpecifyCoefficient("DifferenceInProportions",arg = m)
+ SpecifyCoefficient("LogOddsRatio")
+ SpecifyCoefficient("LoglinearParameters",arg = dim)
+ SpecifyCoefficient("Probabilities",arg = dim)
+ SpecifyCoefficient("LogProbabilities",arg = dim)
+ SpecifyCoefficient("ConditionalProbabilities",arg = list(var,condvar,dim))
+ SpecifyCoefficient("AllMokkenHj", arg = list(items,item.scores), data = X)
+ SpecifyCoefficient("MokkenH", arg = list(items,item.scores), data = X)
+ SpecifyCoefficient("OrdinalLocation-A", arg = arg)
+ SpecifyCoefficient("OrdinalLocation-L", arg = arg)
+ SpecifyCoefficient("OrdinalDispersion-A", arg = arg)
+ SpecifyCoefficient("OrdinalDispersion-L", arg = arg)
+</pre>
+<p>Here,  <code>scores</code> is a score vector, e.g., <code>c(1,2,3,4,5)</code>; <code>k</code> is the number of cells in a table;
+<code>r</code> is the number of rows and columns of a square table; <code>dim</code> is the dimension of the table; <code>items</code> are the columns
+in the data matrix that should be used for compuing the statistic; <code>item.scores</code> is the number of item scores (e.g., 2 for dichotomous items,
+or 5 for Likert items); <code>X</code> is the NxJ data matrix. <code>"LoglinearParameters"</code>
+gives the highest order loglinear parameters (loglinear parameters can also be obtained as output of <code>SampleStatistics</code>,
+<code>ModelStatistics</code> or <code>MarginalModelFit</code> by setting <code>ShowParameters=TRUE</code> and the coefficients equal to log probabilities.
+</p>
+
+
+<h3>Value</h3>
+
+<p>output is of the form <code>list(matlist,funlist)</code> where <code>matlist</code> is a list of matrices and <code>funlist</code> is a list of function names,
+which can currently be <code>"log"</code>, <code>"exp"</code>, <code>"identity"</code>, <code>"xlogx"</code> (i.e., <code class="reqn">f(x)=x\log(x)</code>), 
+<code>"xbarx"</code> (i.e., <code class="reqn">f(x)=x(1-x)</code>), <code>"sqrt"</code>
+</p>
+
+
+<h3>Author(s)</h3>
+
+<p>W. P. Bergsma <a href="mailto:w.p.bergsma@lse.ac.uk">w.p.bergsma@lse.ac.uk</a>
+</p>
+
+
+<h3>References</h3>
+
+<p>Bergsma, W. P. (1997).
+<em>Marginal models for categorical data</em>.
+Tilburg, The Netherlands: Tilburg University Press.
+<a href="http://stats.lse.ac.uk/bergsma/pdf/bergsma_phdthesis.pdf">http://stats.lse.ac.uk/bergsma/pdf/bergsma_phdthesis.pdf</a>
+</p>
+<p>Bergsma, W. P., Croon, M. A., &amp; Hagenaars, J. A. P. (2009).
+Marginal models for dependent, clustered, and longitudunal categorical data.
+Berlin: Springer.
+</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../cmm/help/ConstraintMatrix.html">ConstraintMatrix</a></code>, <code><a href="../../cmm/help/DesignMatrix.html">DesignMatrix</a></code>, <code><a href="../../cmm/help/MarginalMatrix.html">MarginalMatrix</a></code>
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>   SpecifyCoefficient("Mean",arg = c(1,2,3))
+   SpecifyCoefficient("Variance",arg = c(1,2,3))
+   SpecifyCoefficient("StandardDeviation",arg = c(1,2,3))
+   SpecifyCoefficient("GiniMeanDifference",arg = c(1,2,3))
+   SpecifyCoefficient("Entropy",arg = 5)
+   SpecifyCoefficient("DiversityIndex",arg = 5)
+   SpecifyCoefficient("Covariance",arg = list(c(1,2,3),c(1,2,3)))
+   SpecifyCoefficient("Correlation",arg = list(c(1,2,3),c(1,2,3)))
+   SpecifyCoefficient("KendallTau",arg = list(3,4))
+   SpecifyCoefficient("GoodmanKruskalGammma",arg = list(3,4))
+   SpecifyCoefficient("CohenKappa",arg = 3)
+   SpecifyCoefficient("DifferenceInProportions",arg = 1)
+   SpecifyCoefficient("LogOddsRatio",arg = 1)
+   SpecifyCoefficient("LoglinearParameters",arg = c(3,3))
+   SpecifyCoefficient("Probabilities",arg = 8)
+   SpecifyCoefficient("LogProbabilities",arg = 8)
+   # conditional probabilities for 3x3 table, conditioning on first variable
+   SpecifyCoefficient("ConditionalProbabilities",arg = list(c(1,2),c(1),c(3,3)))
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>cmm</em> version 1.0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

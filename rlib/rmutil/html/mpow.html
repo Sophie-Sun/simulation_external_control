@@ -1,0 +1,72 @@
+<!DOCTYPE html><html><head><title>R: Power of a Matrix</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>mpower {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='mpower'>Power of a Matrix</h2>
+
+<h3>Description</h3>
+
+<p><code>%^%</code> calculates <code>x^p</code> for the square matrix, <code>x</code>, by
+spectral decomposition.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>x%^%p
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="mpower_:_x">x</code></td>
+<td>
+<p>A square matrix.</p>
+</td></tr>
+<tr><td><code id="mpower_:_p">p</code></td>
+<td>
+<p>The power to which the matrix is to be raised.</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p><code>%^%</code> returns the power of a matrix.
+</p>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>## Not run: 
+x &lt;- matrix(c(0.4,0.6,0.6,0.4),nrow=2)
+x%^%2
+x%^%10
+x%^%20
+
+## End(Not run)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

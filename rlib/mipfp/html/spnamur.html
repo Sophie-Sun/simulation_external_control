@@ -1,0 +1,106 @@
+<!DOCTYPE html><html><head><title>R: Synthetic population of Namur (Belgium)</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>spnamur {mipfp}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='spnamur'>
+Synthetic population of Namur (Belgium)
+</h2>
+
+<h3>Description</h3>
+
+<p>This data drame contains a synthetic population of individuals for Belgian city
+of Namur. The attributes details the gender, age class, socio-professional
+status, education level and driving license ownership of every synthetic
+individual.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>data(spnamur)</code></pre>
+
+
+<h3>Format</h3>
+
+<p>A data frame detailing the synthetic individuals whose columns are described
+in the Table below.
+</p>
+
+<table>
+<tr>
+ <td style="text-align: left;">
+  <b>Attribute</b> </td><td style="text-align: left;"> <b>Values (levels)</b> </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+  Household.type </td><td style="text-align: left;"> C (couple); F (family with children); I (isolated); N (non
+                      family) </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+  Gender </td><td style="text-align: left;"> F (female); H (male) </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+  Prof.status  </td><td style="text-align: left;"> A (active); E (student); I (inactive) </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+  Education.level  </td><td style="text-align: left;"> O (none); P (primary); S (high school); 
+                        U (higher education) </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+  Driving.license </td><td style="text-align: left;"> O (no); P (yes) </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+  Age.class	</td><td style="text-align: left;"> 0 (0-5); 1 (6-17); 2 (18-39); 3 (40-59); 4 (60+) </td>
+</tr>
+<tr>
+ <td style="text-align: left;">  
+</td>
+</tr>
+
+</table>
+
+
+
+<h3>Source</h3>
+
+<p>VirtualBelgium - <a href="http://virtualbelgium.sourceforge.net">http://virtualbelgium.sourceforge.net</a>
+</p>
+
+
+<h3>References</h3>
+
+<p>Barthelemy, J. and Toint, P.L. (2013)
+Synthetic population generation without a sample
+<em>Transportation Science</em> 47 (2): 266-279
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>data(spnamur)
+# generating the contingency table of the synthetic population
+table(spnamur)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>mipfp</em> version 3.2.1 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html><html><head><title>R: Contrast Matrix for Constraints about the Mean</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>contrast {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='contrast'>Contrast Matrix for Constraints about the Mean</h2>
+
+<h3>Description</h3>
+
+<p>Return a matrix of contrasts for constraints about the mean.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>contr.mean(n, contrasts = TRUE)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="contrast_:_n">n</code></td>
+<td>
+<p>A vector of levels for a factor or the number of levels.</p>
+</td></tr>
+<tr><td><code id="contrast_:_contrasts">contrasts</code></td>
+<td>
+<p>A logical value indicating whether or not contrasts
+should be computed.</p>
+</td></tr>
+</table>
+
+
+<h3>Details</h3>
+
+<p>This function corrects <code><a href="../../stats/html/contrast.html">contr.sum</a></code> to display labels properly.
+</p>
+
+
+<h3>Value</h3>
+
+<p>A matrix of computed contrasts with <code>n</code> rows and <code>k</code>
+columns, with <code>k=n-1</code> if <code>contrasts</code> is <code>TRUE</code> and
+<code>k=n</code> if <code>contrasts</code> is <code>FALSE</code>. The columns of the
+resulting matrices contain contrasts which can be used for coding a
+factor with <code>n</code> levels.
+</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../stats/html/contrasts.html">contrasts</a></code>, <code><a href="../../stats/html/zC.html">C</a></code>,
+and <code><a href="../../stats/html/contrast.html">contr.sum</a></code>.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>oldop &lt;- options(contrasts=c("contr.sum","contra.poly"))
+y &lt;- rnorm(30)
+x &lt;- gl(3,10,labels=c("First","Second","Third"))
+glm(y~x)
+options(contrasts=c("contr.mean","contra.poly"))
+x &lt;- gl(3,10,labels=c("First","Second","Third"))
+glm(y~x)
+options(oldop)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html><html><head><title>R: Makes a codebook from a data frame</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>codebook.syn {synthpop}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='codebook.syn'>Makes a codebook from a data frame</h2>
+
+<h3>Description</h3>
+
+<p>Describes features of variables in a data frame relevant for synthesis.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>codebook.syn(data, maxlevs = 3)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="codebook.syn_:_data">data</code></td>
+<td>
+<p>a data frame with a data set to be synthesised.</p>
+</td></tr>
+<tr><td><code id="codebook.syn_:_maxlevs">maxlevs</code></td>
+<td>
+<p>the number of factor levels above which separate tables with 
+all labels are returned as part of <code>labs</code> component.</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p>A list with two components.
+</p>
+<p><code>tab</code> - a data frame with the following information about each variable:
+</p>
+<table>
+<tr><td><code>name</code></td>
+<td>
+<p>variable name</p>
+</td></tr>
+<tr><td><code>class</code></td>
+<td>
+<p>class of variable</p>
+</td></tr>
+<tr><td><code>nmiss</code></td>
+<td>
+<p>number of missing values (<code>NA</code>)</p>
+</td></tr>
+<tr><td><code>perctmiss</code></td>
+<td>
+<p>percentage of missing values</p>
+</td></tr>
+<tr><td><code>ndistinct</code></td>
+<td>
+<p>number of distinct values (excluding missing values)</p>
+</td></tr>
+<tr><td><code>details</code></td>
+<td>
+<p>range for numeric variables, maximum length for character 
+variables, labels for factors with &lt;= maxlevs levels</p>
+</td></tr>
+</table>
+<p><code>labs</code> - a list of extra tables with labels for each factor with number 
+of levels greater than <code>maxlevs</code>.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>codebook.syn(SD2011)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>synthpop</em> version 1.8-0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html><html><head><title>R: Synthesis with a fast implementation of random forests</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>syn.ranger {synthpop}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='syn.ranger'>Synthesis with a fast implementation of random forests</h2>
+
+<h3>Description</h3>
+
+<p>Generates univariate synthetic data using a fast implementation of 
+random forests. It uses <code><a href="../../ranger/html/ranger.html">ranger</a></code> function 
+from the <span class="pkg">ranger</span> package.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>syn.ranger(y, x, xp, smoothing = "", proper = FALSE, ...)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="syn.ranger_:_y">y</code></td>
+<td>
+<p>an original data vector of length <code>n</code>.</p>
+</td></tr>
+<tr><td><code id="syn.ranger_:_x">x</code></td>
+<td>
+<p>a matrix (<code>n</code> x <code>p</code>) of original covariates.</p>
+</td></tr>
+<tr><td><code id="syn.ranger_:_xp">xp</code></td>
+<td>
+<p>a matrix (<code>k</code> x <code>p</code>) of synthesised covariates.</p>
+</td></tr>
+<tr><td><code id="syn.ranger_:_smoothing">smoothing</code></td>
+<td>
+<p>smoothing method for numeric variable. See 
+<code><a href="../../synthpop/help/syn.smooth.html">syn.smooth</a></code>.</p>
+</td></tr>
+<tr><td><code id="syn.ranger_:_proper">proper</code></td>
+<td>
+<p>for proper synthesis (<code>proper = TRUE</code>) a model is fitted 
+to a bootstrapped sample of the original data.</p>
+</td></tr>
+<tr><td><code id="syn.ranger_:_...">...</code></td>
+<td>
+<p>additional parameters passed to 
+<code><a href="../../ranger/help/ranger.html">ranger</a></code>.</p>
+</td></tr>    
+</table>
+
+
+<h3>Details</h3>
+
+<p>...</p>
+
+
+<h3>Value</h3>
+
+<p>A list with two components:
+</p>
+<table>
+<tr><td><code>res</code></td>
+<td>
+<p>a vector of length <code>k</code> with synthetic values of <code>y</code>.</p>
+</td></tr>
+<tr><td><code>fit</code></td>
+<td>
+<p>the model fitted to the observed data that was used to produce 
+synthetic values.</p>
+</td></tr>
+</table>
+
+
+<h3>References</h3>
+
+<p>...</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../synthpop/help/syn.html">syn</a></code>, <code><a href="../../synthpop/help/syn.rf.html">syn.rf</a></code>,
+<code><a href="../../synthpop/help/syn.bag.html">syn.bag</a></code>, <code><a href="../../synthpop/help/syn.cart.html">syn.cart</a></code>,
+<code><a href="../../ranger/help/ranger.html">ranger</a></code>, <code><a href="../../synthpop/help/syn.smooth.html">syn.smooth</a></code>
+</p>
+
+<hr /><div style="text-align: center;">[Package <em>synthpop</em> version 1.8-0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

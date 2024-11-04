@@ -1,0 +1,157 @@
+<!DOCTYPE html><html><head><title>R: Body satisfaction for seven body parts</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>BodySatisfaction {cmm}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='BodySatisfaction'>Body satisfaction for seven body parts</h2>
+
+<h3>Description</h3>
+
+<p>A group of 301 university students (204 women and 97 men) answered questions about their degrees of
+satisfaction with different parts or aspects of their body by completing the Body Esteem Scale
+(Franzoi &amp; Shields, 1984; Bekker, Croon, &amp; Vermaas, 2002). This scale consisted of 22 items (not counting
+the items concerning gender-specific body parts), seven of which will be considered here.
+These seven items loaded highest on the first unrotated principal component, with loadings higher than .70.
+Principal component analysis was used to discover whether the separate expressions of satisfaction with
+the different body aspects can be seen as just an expression of the general underlying satisfaction with
+the body as a whole or whether more underlying dimensions are needed
+(for the interested reader: two rotated factors were needed to explain the correlations among
+all the 22 items, one having to do with the general appearance of the body and the other with the
+satisfaction with the parts of one's face; the items chosen here all belong to the first factor.)
+The data are tabulated in Bergsma, Croon, and Hagenaars (2009, Table 2.5, Table 2.7).
+</p>
+<p>See Sections 2.2.2 and 3.1 of Bergsma, Croon, and Hagenaars (2009).
+</p>
+<p>Several worked examples involving this data set are listed below but more can be found at http://stats.lse.ac.uk/bergsma/cmm/R files/BodySatisfaction.R</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>data(BodySatisfaction)</code></pre>
+
+
+<h3>Format</h3>
+
+<p>A data frame with 301 observations on the following variables.
+</p>
+
+<dl>
+<dt><code>Gender</code></dt><dd><p>(factor):
+0 = Male;
+1 = Female.
+</p>
+</dd>
+<dt><code>Thighs</code></dt><dd><p>(ordered):
+1 = Very dissatisfied;
+2 = Moderately dissatisfied;
+3 = Slightly satisfied.
+4 = Moderately satisfied.
+5 = Very satisfied.
+</p>
+</dd>
+<dt><code>BodyBuild</code></dt><dd><p>(ordered): see <code>Thighs</code></p>
+</dd>
+<dt><code>Buttocks</code></dt><dd><p>(ordered): see <code>Thighs</code></p>
+</dd>
+<dt><code>Hips</code></dt><dd><p>(ordered): see <code>Thighs</code></p>
+</dd>
+<dt><code>Legs</code></dt><dd><p>(ordered): see <code>Thighs</code></p>
+</dd>
+<dt><code>Figure</code></dt><dd><p>(ordered): see <code>Thighs</code></p>
+</dd>
+<dt><code>Weight</code></dt><dd><p>(ordered): see <code>Thighs</code></p>
+</dd>
+</dl>
+
+
+
+<h3>Source</h3>
+
+<p>Bekker, Croon, &amp; Vermaas (2002).
+</p>
+
+
+<h3>References</h3>
+
+<p>Bekker, M.H.J., Croon, M.A., &amp; Vermaas, S. (2002).
+Inner body and outward appearance- the relationship between orientation toward outward appearance, body awareness and symptom perception.
+<em>Personality and Individual Differences, 33</em>, 213-225.
+</p>
+<p>Bergsma, W. P., Croon, M. A., &amp; Hagenaars, J. A. P. (2009).
+<em>Marginal models for dependent, clustered, and longitudinal categorical data.</em>
+New York: Springer.
+</p>
+<p>Franzoi, S.L. &amp; Shields, S.A. (1984).
+The Body-Esteem Scale: Multidimensional structure and sex differences in a college population.
+<em>Journal of Personality Assessment, 48</em>, 173-178.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>data(BodySatisfaction)
+
+## Reproduction of Table 2.5 in Bergsma, Croon, &amp; Hagenaars (2009)
+sapply(2:8,function(i){table(BodySatisfaction[,i])})
+
+## Table 2.6 in Bergsma, Croon and Hagenaars (2009). 
+## Loglinear parameters for marginal table IS
+## We provide two to obtain the parameters
+
+## Reproduction of Table 2.7 in Bergsma, Croon, &amp; Hagenaars (2009)
+Table.2.7.male &lt;- 
+ sapply(2:8,function(i){table(BodySatisfaction[BodySatisfaction[1]=="Male",i])})
+Table.2.7.male
+#totals
+apply(Table.2.7.male,2,sum)                               
+#means
+apply(Table.2.7.male,2,function(x){sum(c(1:5)*x/sum(x))}) 
+#standard deviations
+sqrt(apply(Table.2.7.male,2,function(x){(sum(c(1:5)^2*x/sum(x)))-(sum(c(1:5)*x/sum(x)))^2}))
+                                                           
+
+## Not run: 
+dat   &lt;- BodySatisfaction[,2:8]        # omit first column corresponding to gender
+
+# matrix producing 1-way marginals, ie the 7x5 table IS
+at75 &lt;- MarginalMatrix(var = c(1, 2, 3, 4, 5, 6, 7), 
+  marg = list(c(1),c(2),c(3),c(4),c(5),c(6),c(7)), 
+  dim = c(5, 5, 5, 5, 5, 5, 5))
+# First method: the "coefficients" are the log-probabilities, 
+# from which all the (loglinear) parameters are calculated
+stats &lt;- SampleStatistics(dat = dat, 
+  coeff = list("log", at75), 
+  CoefficientDimensions=c(7, 5),
+  Labels=c("I", "S"),
+  ShowCoefficients = FALSE,
+  ShowParameters = TRUE)
+
+ # Second method: the "coefficients" are explicitly specified as being the 
+ # (highest-order) loglinear parameters
+ loglinpar75 &lt;- SpecifyCoefficient("LoglinearParameters", c(7,5) )
+ stats = SampleStatistics(dat = dat, 
+  coeff = list(loglinpar75, at75), 
+  CoefficientDimensions = c(7, 5), 
+  Labels = c("I", "S"))
+
+## End(Not run)
+#For further worked examples from the book, 
+# see http://stats.lse.ac.uk/bergsma/cmm/R files/BodySatisfaction.R
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>cmm</em> version 1.0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

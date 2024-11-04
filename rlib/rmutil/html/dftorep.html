@@ -1,0 +1,192 @@
+<!DOCTYPE html><html><head><title>R: Transform a Dataframe to a repeated Object</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>dftorep {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='dftorep'>Transform a Dataframe to a repeated Object</h2>
+
+<h3>Description</h3>
+
+<p><code>dftorep</code> forms an object of class, <code>repeated</code>, from a
+dataframe with the option of removing any observations where response
+and covariate values have NAs. For repeated measurements, observations
+on the same individual must be together in the table. A number of
+validity checks are performed on the data.
+</p>
+<p>Such objects can be printed and plotted. Methods are available for
+extracting the response, the numbers of observations per individual,
+the times, the weights, the units of measurement/Jacobian, the nesting
+variable, the covariates, and their names: <code><a href="../help/response.html">response</a></code>,
+<code><a href="../help/nobs.html">nobs</a></code>, <code><a href="../help/times.html">times</a></code>,
+<code><a href="../help/weights.html">weights</a></code>, <code><a href="../help/delta.html">delta</a></code>,
+<code><a href="../help/nesting.html">nesting</a></code>, <code><a href="../help/covariates.html">covariates</a></code>, and
+<code><a href="../help/names.html">names</a></code>.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>dftorep(dataframe, response, id=NULL, times=NULL, censor=NULL,
+	totals=NULL, weights=NULL, nest=NULL, delta=NULL,
+	coordinates=NULL, type=NULL, ccov=NULL, tvcov=NULL, na.rm=TRUE)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="dftorep_:_dataframe">dataframe</code></td>
+<td>
+<p>A dataframe.</p>
+</td></tr>
+<tr><td><code id="dftorep_:_response">response</code></td>
+<td>
+<p>A character vector giving the column name(s) of the
+dataframe for the response variable(s).</p>
+</td></tr>
+<tr><td><code id="dftorep_:_id">id</code></td>
+<td>
+<p>A character vector giving the column name of the
+dataframe for the identification numbers of the individuals. If the
+numbers are not consecutive integers, a warning is given.
+</p>
+<p>If NULL, one observation per individual is assumed if <code>times</code> is
+also NULL, other time series is assumed.</p>
+</td></tr>
+<tr><td><code id="dftorep_:_times">times</code></td>
+<td>
+<p>An optional character vector giving the column name of the
+dataframe for the times vector.</p>
+</td></tr>
+<tr><td><code id="dftorep_:_censor">censor</code></td>
+<td>
+<p>An optional character vector giving the column name(s)
+of the dataframe for the censor indicator(s). This must be the same
+length as <code>response</code>. Responses without censor indicator can have
+a column either of all NAs or all 1s.</p>
+</td></tr>
+<tr><td><code id="dftorep_:_totals">totals</code></td>
+<td>
+<p>An optional character vector giving the column name(s)
+of the dataframe for the totals for binomial data. This must be the same
+length as <code>response</code>. Responses without censor indicator can have
+a column all NAs.</p>
+</td></tr>
+<tr><td><code id="dftorep_:_weights">weights</code></td>
+<td>
+<p>An optional character vector giving the column name of
+the dataframe for the weights vector.</p>
+</td></tr>
+<tr><td><code id="dftorep_:_nest">nest</code></td>
+<td>
+<p>An optional character vector giving the column name of
+the dataframe for the nesting vector within individuals.
+</p>
+<p>This is the second level of nesting for repeated measurements, with
+the individual being the first level. Values for an individual must be
+consecutive increasing integers.</p>
+</td></tr>
+<tr><td><code id="dftorep_:_delta">delta</code></td>
+<td>
+<p>An optional character vector giving the column name(s)
+of the dataframe for the units of measurement/Jacobian(s) of the
+response(s). This must be the same length as <code>response</code>.
+Responses without units of measurement/Jacobian can have a column all
+NAs.
+</p>
+<p>If all response variables have the same unit of measurement, this can
+be that one number. If each response variable has the same unit of
+measurement for all its values, this can be a numeric vector of length
+the number of response variables.</p>
+</td></tr>
+<tr><td><code id="dftorep_:_coordinates">coordinates</code></td>
+<td>
+<p>An optional character vector giving the two or
+three column name(s) of the dataframe for the spatial coordinates.</p>
+</td></tr>
+<tr><td><code id="dftorep_:_type">type</code></td>
+<td>
+<p>An optional character vector giving the types of response
+variables: nominal, ordinal, discrete, duration, continuous,
+multivariate, or unknown.</p>
+</td></tr>
+<tr><td><code id="dftorep_:_ccov">ccov</code></td>
+<td>
+<p>An optional character vector giving the column names of
+the dataframe for the time-constant or inter-individual covariates.
+For repeated measurements, if the value is not constant for all
+observations on an individual, an error is produced.</p>
+</td></tr>
+<tr><td><code id="dftorep_:_tvcov">tvcov</code></td>
+<td>
+<p>An optional character vector giving the column names of
+the dataframe for the time-varying or intra-individual covariates.</p>
+</td></tr>
+<tr><td><code id="dftorep_:_na.rm">na.rm</code></td>
+<td>
+<p>If TRUE, observations with NAs in any variables selected
+are removed in the object returned. Otherwise, the corresponding
+indicator variable is returned in a slot in the object.</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p>Returns an object of class, <code>repeated</code>, containing a list of the
+response object (<code>z$response</code>, so that, for example, the response vector
+is <code>z$response$y</code>; see <code><a href="../help/restovec.html">restovec</a></code>), and
+possibly the two classes of covariate objects (<code>z$ccov</code> and
+<code>z$tvcov</code>; see <code><a href="../help/tcctomat.html">tcctomat</a></code> and
+<code><a href="../help/tvctomat.html">tvctomat</a></code>).
+</p>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../help/lvna.html">lvna</a></code>, <code><a href="../help/read.list.html">read.list</a></code>,
+<code><a href="../help/read.rep.html">read.rep</a></code>, <code><a href="../help/restovec.html">restovec</a></code>,
+<code><a href="../help/rmna.html">rmna</a></code>, <code><a href="../help/tcctomat.html">tcctomat</a></code>,
+<code><a href="../help/tvctomat.html">tvctomat</a></code>
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>y &lt;- data.frame(y1=rpois(20,5),y2=rpois(20,5))
+y[2,2] &lt;- NA
+idd &lt;- c(rep(1,5),rep(2,10),rep(3,5))
+tt &lt;- c(1:5,1:10,1:5)
+totals &lt;- data.frame(tot1=rep(12,20),tot2=rep(12,20))
+x2 &lt;- c(rep(1,5),rep(2,10),rep(3,5))
+df &lt;- data.frame(y,id=idd,tt=tt,totals,x1=rnorm(20),x2=x2)
+df
+dftorep(df,resp=c("y1","y2"),times="tt",id="id",totals=c("tot1","tot2"),
+	tvcov="x1",ccov="x2")
+dftorep(df,resp=c("y1","y2"),times="tt",id="id",totals=c("tot1","tot2"),
+	tvcov="x1",ccov="x2",na.rm=FALSE)
+# x1 is not a time-constant covariate
+#dftorep(df,resp=c("y1","y2"),times="tt",id="id",ccov="x1",na.rm=FALSE)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

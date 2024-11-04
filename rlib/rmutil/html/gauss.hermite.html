@@ -1,0 +1,67 @@
+<!DOCTYPE html><html><head><title>R: Calculate Gauss-Hermite Quadrature Points</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>gauss.hermite {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='gauss.hermite'>Calculate Gauss-Hermite Quadrature Points</h2>
+
+<h3>Description</h3>
+
+<p><code>gauss.hermite</code> calculates the Gauss-Hermite quadrature values
+for a specified number of points.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>gauss.hermite(points, iterlim=10)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="gauss.hermite_:_points">points</code></td>
+<td>
+<p>The number of points.</p>
+</td></tr>
+<tr><td><code id="gauss.hermite_:_iterlim">iterlim</code></td>
+<td>
+<p>Maximum number of iterations in Newton-Raphson.</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p><code>gauss.hermite</code> returns a two-column matrix containing the points
+and their corresponding weights.
+</p>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>gauss.hermite(10)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

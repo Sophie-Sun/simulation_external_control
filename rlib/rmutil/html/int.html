@@ -1,0 +1,131 @@
+<!DOCTYPE html><html><head><title>R: Vectorized Numerical Integration</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>int {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='int'>Vectorized Numerical Integration</h2>
+
+<h3>Description</h3>
+
+<p><code>int</code> performs numerical integration of a given function using
+either Romberg integration or algorithm 614 of the collected
+algorithms from ACM. Only the former is vectorized. The latter uses
+formulae optimal in certain Hardy spaces h(p,d).
+</p>
+<p>Functions may have singularities at one or both end-points of the
+interval (a,b).
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>int(f, a=-Inf, b=Inf, type="Romberg", eps=0.0001, max=NULL, d=NULL, p=0)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="int_:_f">f</code></td>
+<td>
+<p>The function (of one variable) to integrate, returning either
+a scalar or a vector.</p>
+</td></tr>
+<tr><td><code id="int_:_a">a</code></td>
+<td>
+<p>A scalar or vector (only Romberg) giving the lower bound(s).
+A vector cannot contain both -Inf and finite values.</p>
+</td></tr>
+<tr><td><code id="int_:_b">b</code></td>
+<td>
+<p>A scalar or vector (only Romberg) giving the upper bound(s).
+A vector cannot contain both Inf and finite values.</p>
+</td></tr>
+<tr><td><code id="int_:_type">type</code></td>
+<td>
+<p>The algorithm to be used, by default Romberg integration.
+Otherwise, it uses the TOMS614 algorithm.</p>
+</td></tr>
+<tr><td><code id="int_:_eps">eps</code></td>
+<td>
+<p>Precision.</p>
+</td></tr>
+<tr><td><code id="int_:_max">max</code></td>
+<td>
+<p>For Romberg, the maximum number of steps, by default set
+to 16. For TOMS614, the maximum number of function evaluations, by
+default set to 100.</p>
+</td></tr>
+<tr><td><code id="int_:_d">d</code></td>
+<td>
+<p>For Romberg, the number of extrapolation points so that
+2d is the order of integration, by default set to 5; d=2 is Simpson's
+rule. For TOMS614, heuristic termination = any real number;
+deterministic termination = a number in the range 0 &lt; d &lt; pi/2
+by default, set to 1.</p>
+</td></tr>
+<tr><td><code id="int_:_p">p</code></td>
+<td>
+<p>For TOMS614, p = 0: heuristic termination, p = 1:
+deterministic termination with the infinity norm, p &gt; 1: deterministic
+termination with the p-th norm.</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p>The vector of values of the integrals of the function supplied.
+</p>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>References</h3>
+
+<p>ACM algorithm 614 appeared in
+</p>
+<p>ACM-Trans. Math. Software, Vol.10, No. 2, Jun., 1984, p. 152-160.
+</p>
+<p>See also
+</p>
+<p>Sikorski,K., Optimal quadrature algorithms in HP spaces, Num. Math.,
+39, 405-410 (1982).
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>f &lt;- function(x) sin(x)+cos(x)-x^2
+int(f, a=0, b=2)
+int(f, a=0, b=2, type="TOMS614")
+#
+f &lt;- function(x) exp(-(x-2)^2/2)/sqrt(2*pi)
+int(f, a=0:3)
+int(f, a=0:3, d=2)
+1-pnorm(0:3, 2)
+#
+f &lt;- function(x) dnorm(x)
+int(f, a=-Inf, b=qnorm(0.975))
+int(f, a=-Inf, b=qnorm(0.975), type="TOMS614", max=1e2)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

@@ -1,0 +1,333 @@
+<!DOCTYPE html><html><head><title>R: Testing Cronbach's alpha using marginal models</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>TestCronbachAlpha {cmm}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='TestCronbachAlpha'>Testing Cronbach's alpha using marginal models</h2>
+
+<h3>Description</h3>
+
+<p>Data set <code>TestCronbachAlpha</code> is a simulated data set that is used to demonstrate 
+the statistical testing of three relevant hypotheses involving Cronbach's alpha:
+H01: alpha equals a particular criterion;
+H02: testing the equality of two alpha coefficients for independent samples; and
+H03: testing the equality of two alpha coefficients for dependent samples.
+</p>
+<p>This R document file may be regarded as an appendix to Kuijpers, Van der Ark, and Croon (2012) who discussed this topic.
+Hence, all references to equations pertain to this paper.
+The <em>Details</em> section describes the required objects for testing the three hypotheses.
+The <em>Examples</em> section describes the actual code required for for testing the three hypotheses.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>data(TestCronbachAlpha)</code></pre>
+
+
+<h3>Format</h3>
+
+<p>A 400 by 21 matrix, representing the dichotomous item scores of 400 respondents from two groups for two tests.
+The first column is the grouping variable: Group <code>1</code> and Group <code>2</code> each consist of 200 observations. 
+Columns 2-11 are the items score of Test 1. Columns 12-21 are the item scores of Test 2. So each test includes 
+<em>J</em> = 10 items having <em>K</em> = 2 item scores.
+Note that in Kuijpers et al. (2012), <em>k</em> is used rather than <em>K</em>; <em>k</em> = <em>K</em> - 1.
+Data files
+<code style="white-space: pre;">&#8288;TestCronbachAlphaH1 &lt;- TestCronbachAlpha[1:200,2:11]&#8288;</code>
+<code style="white-space: pre;">&#8288;TestCronbachAlphaH2 &lt;- TestCronbachAlpha[1:400,1:11]&#8288;</code>
+and
+<code style="white-space: pre;">&#8288;TestCronbachAlphaH3 &lt;- TestCronbachAlpha[1:200,2:21]&#8288;</code>
+will be used to test hypotheses H01, H02, and H03, respectively.
+</p>
+
+
+<h3>Details</h3>
+
+<p>Vector <b>m</b> is estimated under the general categorical marginal model <b>g</b>(<b>m</b>) = <b>d</b>.
+Objects <code>coeff</code>, <code>bt</code>, and <code>at</code> define function <b>g</b>(<b>m</b>).
+</p>
+
+<table>
+<tr>
+ <td style="text-align: left;">
+ <code>coeff</code> </td><td style="text-align: left;"> Includes the design matrices and functions (i.e., exp and log) of the coefficients  of interest. </td>
+</tr>
+<tr>
+ <td style="text-align: left;">      
+              </td><td style="text-align: left;"> Function <a href="../../cmm/help/SpecifyCoefficient.html">SpecifyCoefficient</a> returns the design matrices and functions of several prespecified coefficients, including Cronbach's alpha. </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;"> The argument <code>arg</code> in <a href="../../cmm/help/SpecifyCoefficient.html">SpecifyCoefficient</a> specifies for which of the <em>J</em> marginals Cronbach's alpha should be computed, and it specifies the number of response categories <em>K</em>. </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;"> Furthermore, the argument <code>data</code> in <a href="../../cmm/help/SpecifyCoefficient.html">SpecifyCoefficient</a> specifies for which data set Cronbach's alpha should be computed (for example for data set <code>mydata</code>). </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;">                                                                                                        </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;"> For hypothesis H01, which involves only one Cronbach's alpha, <code>coeff</code> is obtained by              </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;">  <code style="white-space: pre;">&#8288;coeff = SpecifyCoefficient(name = "CronbachAlpha", arg = list(list(1 : J), K), data = mydata)&#8288;</code>  </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;"> For H01, object <code>coeff</code> includes the design matrices and functions in Equation 10.                </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;">                                                                                                        </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;"> For hypothesis H02, which involves two alpha coefficients derived from two independent samples, <code>coeff</code> is obtained by </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;"> <code style="white-space: pre;">&#8288;coeff = SpecifyCoefficient(name = "CronbachAlpha", arg = list(list(2 : (J + 1), 2 : (J + 1)), c(K, K), 1), data = mydata, )&#8288;</code> </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;"> For H02, <code>coeff</code> now includes the design matrices and functions in Equation 19. </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;">                                                                                                        </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;"> For hypothesis H03, which involves two dependent alpha coefficients, <code>coeff</code> is obtained by       </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;"> <code style="white-space: pre;">&#8288;coeff = SpecifyCoefficient(name="CronbachAlpha", arg=list(list(test1, test2),c(K,K)), data=mydata,)&#8288;</code></td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;"> For H03, object <code>coeff</code> includes the design matrices and functions in Equation 23. </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;">                                                                                                        </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+ <code>bt</code>    </td><td style="text-align: left;"> Is called the <em>constraint matrix</em> and relates the  coefficients defined in <code>coeff</code>. Hypothesis H01 pertains to one Cronbach's alpha, so <code>bt</code> is the scalar 1. For hypotheses H02 and H03 <code>bt</code> equals design matrix A6. </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;">                                                                                                        </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+<code>at</code>     </td><td style="text-align: left;"> Is called the <em>marginal matrix</em>. The marginal matrix was not specified for hypotheses H01 and H02, which is equivalent to including the identity matrix as the marginal matrix in Equations 10 (H01) and 18 (H02). Hence <code>at</code> = <b>I</b>.</td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+              </td><td style="text-align: left;"> For hypotheses H03 the marginal matrix is equal to design matrix <b>A</b>_0 (p. 16). Function <a href="../../cmm/help/MarginalMatrix.html">MarginalMatrix</a> constructs the marginal matrix. </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+<code>d</code>      </td><td style="text-align: left;"> Vector <b>d</b> in Equation 9.</td>
+</tr>
+<tr>
+ <td style="text-align: left;">               
+</td>
+</tr>
+
+</table>
+
+<p>Function  <a href="../../cmm/help/MarginalModelFit.html">MarginalModelFit</a> estimates the categorical marginal model (CMM), and requires the following arguments: the vector of observed frequencies, <code>n</code>, and model 
+specifications in <code>coeff</code>, <code>bt</code>, <code>at</code>, and <code>d</code>.
+</p>
+<p>In the example for testing hypothesis H01, data set <code>TestCronbachAlphaH1</code> was used, which contained the 200 item-score vectors from the first group,
+for the first test. For this data set, Cronbach's alpha is equal to 0.793. If a researcher wants to test whether this value is 
+significantly above .75, the software code for the first example in the paragraph
+<code>Examples</code> can be used (see below). First, the R package <code>cmm</code> needs to be invoked. Second, vector <b>n</b>,
+the number of items <em>J</em>, the number of categories <em>K</em>, and criterion <em>c</em> in hypothesis H01 have to be defined. 
+The fit of this marginal model
+is evaluated by <em>G</em>^2, with <em>D</em> = 1 degree of freedom. In general, <em>G</em>^2 pertains to a two-sided test. However, here H01 is a one-sided hypothesis,
+the value of <em>G</em>^2 at the 2 alpha level is used. For alpha = 0.05, H01 must be rejected if <em>G</em>^2 &gt; 2.71 (i.e., <em>p</em> = .10) and r_alpha &gt; c.
+The results of the analysis show that <em>G</em>^2 = 3.301 with <em>p</em> = 0.069, so for this example we can conclude that the alpha of this data set (i.e.,
+r_alpha = 0.793) is significantly above .75.
+</p>
+<p>For testing hypothesis H02, data set <code>TestCronbachAlphaH2</code> was used, which contained the item-score vectors from the two independent groups for the first 
+test, and an additional variable indicating group membership.
+For this data set, Cronbach's alpha for the first independent group is equal to 0.793, for the second independent group alpha is equal to 0.737. To test
+whether the alphas of the two independent groups are equal, the software code for the second example in the paragraph <em>Examples</em> can be used (see below).
+Note that the first item indicates group membership. Hence, for <em>J</em> items, vector <b>n</b> is based on <em>J</em>+1 patterns. <em>G</em>^2 is used to assess the 
+fit of this marginal model with <em>D</em> = 1 degree of freedom, so H02 must be rejected if <em>G</em>^2 &gt; 3.84 (i.e., alpha = .05).
+The results of the analysis show that <em>G</em>^2 = 2.774 with <em>p</em> = 0.096, so for this example we can conclude that the alphas of the two independent samples
+(i.e., r_alpha_g1 = 0.793 and r_alpha_g1 = 0.737) are equal.
+</p>
+<p>For hypothesis H03, data set <code>TestCronbachAlphaH3</code> was used, which contained the 200 item-score vectors from the first group for the two tests. 
+The data of each test forms one dependent group. For this data set,
+Cronbach's alpha for the first dependent group is equal to 0.793, for the second dependent group alpha is equal to 0.696. For H03, the marginal matrix
+is not implemented in the package as a code yet, so it has to be computed ad hoc. To test whether the alphas of the two dependent groups are equal, the
+software code for the third example in the paragraph <em>Examples</em> can be used (see below). <em>G</em>^2 is used to assess the fit of this marginal model
+with <em>D</em> = 1 degree of freedom. The results of the analysis show that <em>G</em>^2 = 9.898 with <em>p</em> = 0.002. Using alpha = .05, we can conclude 
+that the alphas of the two dependent samples (i.e., r_alpha_t1 = 0.793 and r_alpha_t1 = 0.696) are not equal to each other.
+</p>
+
+
+<h3>Author(s)</h3>
+
+<p>Renske E. Kuijpers, L. Andries van der Ark</p>
+
+
+<h3>References</h3>
+
+<p>Kuijpers, R. E., Van der Ark, L. A., &amp; Croon, M. A. (2012).
+Testing hypotheses involving Cronbach's alpha using marginal models.
+Manuscript submitted for publication.
+</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../cmm/help/cmm.html">cmm</a>, <a href="../../cmm/help/SpecifyCoefficient.html">SpecifyCoefficient</a>, <a href="../../cmm/help/MarginalMatrix.html">MarginalMatrix</a></code>,
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>data(TestCronbachAlpha)
+
+#Example 1: Testing H01.
+  
+  # Invoke cmm
+  library(cmm)
+
+  # Data
+  TestCronbachAlphaH1 &lt;- TestCronbachAlpha[1 : 200, 2 : 11]
+  
+  # Transform data into vector of frequencies n
+  n &lt;- as.matrix(table(apply(TestCronbachAlphaH1, 1, paste, collapse = "")))
+
+  # Specify number of items
+  J &lt;- 10 
+  
+  # Specify number of item scores
+  K &lt;- 2 
+  
+  # Specify criterion for Hypothesis H01
+  criterion &lt;- .75
+
+  # Compute object coeff
+  coeff &lt;- SpecifyCoefficient(name = "CronbachAlpha", arg = list(list(1 : J), K),
+    data = TestCronbachAlphaH1)
+
+  # Compute object at (marginal matrix)
+  L &lt;- ncol(coeff[[1]][[5]])
+  at &lt;- diag(L)
+
+  # Compute object bt (constraint matrix)
+  bt &lt;- matrix(1)
+  
+  # Compute object d
+  d &lt;- criterion
+
+  # Compute CMM
+  model &lt;- list(bt, coeff, at, d)
+  fit &lt;- MarginalModelFit(n, model, MaxError = 1e-04)
+
+#Example 2: Testing H02.
+          
+  # Data
+  TestCronbachAlphaH2 &lt;- TestCronbachAlpha[1 : 400, 1 : 11]
+  
+  # Transform data into vector of frequencies n
+  n &lt;- as.matrix(table(apply(TestCronbachAlphaH2, 1, paste, collapse = "")))
+
+  # Specify number of items
+  J &lt;- 10
+
+  # Specify number of item scores
+  K &lt;- 2
+  
+  # Compute object coeff
+  coeff &lt;- SpecifyCoefficient(name = "CronbachAlpha", arg = list(list(2 : (J + 1),
+    2 : (J + 1)), c(K, K), 1), data = TestCronbachAlphaH2,)
+
+  # Compute object at (marginal matrix)
+  L &lt;- ncol(coeff[[1]][[5]])
+  at &lt;- diag(L)
+
+  # Compute object bt (constraint matrix)
+  bt &lt;- matrix(c(1,-1),1,2)
+
+  # Compute object d
+  d &lt;- rep(0,nrow(bt))
+
+  # Compute CMM
+  model &lt;- list(bt,coeff,at,d)
+  fit &lt;- MarginalModelFit(n, model, MaxError = 1e-04)
+  
+#Example 3: Testing H03.
+          
+  # Data
+  TestCronbachAlphaH3 &lt;- TestCronbachAlpha[1 : 200, 2 : 21]
+
+  # Transform data into vector of frequencies n
+  n &lt;- as.matrix(table(apply(TestCronbachAlphaH3, 1, paste, collapse = "")))
+
+  # Specify number of items
+  J &lt;- 20
+
+  # Specify number of item scores
+  K &lt;- 2
+  
+  # Specify which items belong to which test
+  test1 &lt;-  1 : 10
+  test2 &lt;- 11 : 20
+  
+  # Compute object coeff
+  coeff &lt;- SpecifyCoefficient(name = "CronbachAlpha", arg = list(list(test1,
+     test2), c(K, K)), data = TestCronbachAlphaH3,)
+
+  # Compute object at (marginal matrix)
+  x &lt;- dimnames(n)[[1]]
+  p1 &lt;- sort(unique(substr(x, test1[1] ,test1[length(test1)])))
+  p2 &lt;- sort(unique(substr(x, test2[1] ,test2[length(test2)])))
+  U1 &lt;- matrix(NA, length(p1), length(x))
+  for (h1 in 1 : length(p1))
+  U1[h1, ] &lt;- as.numeric(substr(x, test1[1], test1[length(test1)]) == p1[h1])
+  U2 &lt;- matrix(NA, length(p2), length(x))
+  for (h2 in 1 : length(p2))
+  U2[h2, ] &lt;- as.numeric(substr(x, test2[1], test2[length(test2)]) == p2[h2])
+  at &lt;- rbind(U1, U2)
+
+  # Compute object bt (constraint matrix)
+  bt &lt;- matrix(c(1, -1), 1, 2)
+
+  # Compute object d
+  d &lt;- rep(0, nrow(bt))
+
+  # Compute CMM
+  model &lt;- list(bt, coeff, at, d)
+  fit &lt;- MarginalModelFit(n, model, MaxError = 1e-04)
+
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>cmm</em> version 1.0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

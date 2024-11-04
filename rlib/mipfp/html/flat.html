@@ -1,0 +1,123 @@
+<!DOCTYPE html><html><head><title>R: Flatten a table, array or matrix</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>flat {mipfp}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='flat'>
+Flatten a table, array or matrix
+</h2>
+
+<h3>Description</h3>
+
+<p>This function takes a multidimensional object and flattens it for a pretty 
+printing. The row names are the concatenation of the original dimension names 
+while the only column stores the initial data of the object.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>## S3 method for class 'array'
+flat(x, sep = ".", label = "value", l.names = 0, ...)
+
+## S3 method for class 'table'
+flat(x, sep = ".", label = "value", l.names = 0, ...)
+
+## S3 method for class 'matrix'
+flat(x, sep = ".", label = "value", l.names = 0, ...)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="flat_:_x">x</code></td>
+<td>
+ 
+<p>An array, table or matrix.
+</p>
+</td></tr>
+<tr><td><code id="flat_:_sep">sep</code></td>
+<td>
+
+<p>The separator used to concatenate the dimension names.
+</p>
+</td></tr>
+<tr><td><code id="flat_:_label">label</code></td>
+<td>
+
+<p>The name of the column storing the data.
+</p>
+</td></tr>
+<tr><td><code id="flat_:_l.names">l.names</code></td>
+<td>
+
+<p>If set to a value greater than 0, then the dimnames will be shorten to
+a length of <code>l.names</code> characters.
+</p>
+</td></tr>
+<tr><td><code id="flat_:_...">...</code></td>
+<td>
+
+<p>Not used.
+</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p>An array containing a flattened version of <code>x</code>.
+</p>
+
+
+<h3>Note</h3>
+
+<p>The function is inspired from the function <code>wrap.array</code> from the package 
+<code>R.utils</code> written by Henrik Bengtsson.
+</p>
+
+
+<h3>Author(s)</h3>
+
+<p>Johan Barthelemy.
+</p>
+<p>Maintainer: Johan Barthelemy <a href="mailto:johan@uow.edu.au">johan@uow.edu.au</a>.
+</p>
+
+
+<h3>See Also</h3>
+
+<p>The function <code>wrap.array</code> from the <code>R.utils</code> package
+(<a href="https://cran.r-project.org/package=R.utils">https://cran.r-project.org/package=R.utils</a>).
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'># loading the data and saving in a 3D-table
+data(spnamur, package = "mipfp")
+spnamur.sub &lt;- subset(spnamur, select = Household.type:Prof.status)
+tab &lt;- table(spnamur.sub)
+
+# flattening the table
+tab.flat &lt;- flat(tab)
+print(tab.flat)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>mipfp</em> version 3.2.1 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

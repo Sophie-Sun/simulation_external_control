@@ -1,0 +1,139 @@
+<!DOCTYPE html><html><head><title>R: Synthesis by unordered polytomous regression</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>syn.polyreg {synthpop}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='syn.polyreg'>Synthesis by unordered polytomous regression</h2>
+
+<h3>Description</h3>
+
+<p>Generates a synthetic categorical variable using
+unordered polytomous regression (without or with bootstrap).
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>syn.polyreg(y, x, xp, proper = FALSE, maxit = 1000, trace = FALSE, 
+            MaxNWts = 10000, ...)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="syn.polyreg_:_y">y</code></td>
+<td>
+<p>an original data vector of length <code>n</code>.</p>
+</td></tr>
+<tr><td><code id="syn.polyreg_:_x">x</code></td>
+<td>
+<p>a matrix (<code>n</code> x <code>p</code>) of original covariates.</p>
+</td></tr>
+<tr><td><code id="syn.polyreg_:_xp">xp</code></td>
+<td>
+<p>a matrix (<code>k</code> x <code>p</code>) of synthesised covariates.</p>
+</td></tr>
+<tr><td><code id="syn.polyreg_:_proper">proper</code></td>
+<td>
+<p>for proper synthesis (<code>proper = TRUE</code>) 
+a multinomial model is fitted to a bootstrapped sample of the original data.</p>
+</td></tr> 
+<tr><td><code id="syn.polyreg_:_maxit">maxit</code></td>
+<td>
+<p>the maximum number of iterations for <code><a href="../../nnet/help/nnet.html">nnet</a></code>.</p>
+</td></tr>
+<tr><td><code id="syn.polyreg_:_trace">trace</code></td>
+<td>
+<p>switch for tracing optimization for <code><a href="../../nnet/help/nnet.html">nnet</a></code>.</p>
+</td></tr>
+<tr><td><code id="syn.polyreg_:_MaxNWts">MaxNWts</code></td>
+<td>
+<p>the maximum allowable number of weights for <code><a href="../../nnet/help/nnet.html">nnet</a></code>.</p>
+</td></tr>
+<tr><td><code id="syn.polyreg_:_...">...</code></td>
+<td>
+<p>additional parameters passed to <code><a href="../../nnet/help/nnet.html">nnet</a></code>.</p>
+</td></tr>
+</table>
+
+
+<h3>Details</h3>
+
+<p>Generates synthetic categorical variables by the polytomous 
+regression model. The method consists of the following steps: </p>
+
+<ol>
+<li><p> Fit categorical response as a multinomial model.
+</p>
+</li>
+<li><p> Compute predicted categories. </p>
+</li>
+<li><p> Add appropriate
+noise to predictions.</p>
+</li></ol>
+
+<p>The algorithm of <code>syn.polyreg</code> uses the function 
+<code><a href="../../nnet/help/multinom.html">multinom</a></code> from the <span class="pkg">nnet</span> package. Any numerical 
+variables are scaled to cover the range (0,1) before fitting. Warnings 
+are printed if the algorithm fails to converge in <code>maxit</code> iterations
+and also if the synthesised data has only one category. The latter may occur 
+if the variable being synthesised is sparse so that the algorithm fails to 
+iterate.
+</p>
+<p>In order to avoid bias due to perfect prediction, the
+data are augmented by the method of White, Daniel and Royston (2010).   
+</p>
+<p>NOTE that when the function is called by setting elements of method in <code>syn()</code>
+to <code>"polyreg"</code>, the parameters <code>maxit</code>, <code>trace</code> and <code>MaxNWts</code>
+can be supplied to <code>syn()</code> as e.g. <code>polyreg.maxit</code>.
+</p>
+
+
+<h3>Value</h3>
+
+<p>A list with two components:
+</p>
+<table>
+<tr><td><code>res</code></td>
+<td>
+<p>a vector of length <code>k</code> with synthetic values of <code>y</code>.</p>
+</td></tr>
+<tr><td><code>fit</code></td>
+<td>
+<p>a summary of the model fitted to the observed data and used
+to produce synthetic values.</p>
+</td></tr>
+</table>
+
+
+<h3>References</h3>
+
+<p>White, I.R., Daniel, R. and Royston, P. (2010). Avoiding bias
+due to perfect prediction in multiple imputation of
+incomplete categorical variables. <em>Computational
+Statistics and Data Analysis</em>, <b>54</b>, 2267&ndash;2275.</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../synthpop/help/syn.html">syn</a></code>, <code><a href="../../synthpop/help/syn.polr.html">syn.polr</a></code>,
+<code><a href="../../nnet/help/multinom.html">multinom</a></code>, <code><a href="../../MASS/help/polr.html">polr</a></code>
+</p>
+
+<hr /><div style="text-align: center;">[Package <em>synthpop</em> version 1.8-0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

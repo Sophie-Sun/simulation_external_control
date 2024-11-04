@@ -1,0 +1,88 @@
+<!DOCTYPE html><html><head><title>R: DirectSum</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>DirectSum {cmm}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='DirectSum'>DirectSum</h2>
+
+<h3>Description</h3>
+
+<p>Returns the direct sum of two matrices.</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>DirectSum(...)</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="DirectSum_:_...">...</code></td>
+<td>
+<p>List of one or more matrices</p>
+</td></tr>
+</table>
+
+
+<h3>Details</h3>
+
+<p>Standard mathematical direct sum operator.
+</p>
+
+
+<h3>Value</h3>
+
+<p>matrix
+</p>
+
+
+<h3>Author(s)</h3>
+
+<p>W. P. Bergsma <a href="mailto:w.p.bergsma@lse.ac.uk">w.p.bergsma@lse.ac.uk</a>
+</p>
+
+
+<h3>References</h3>
+
+<p>Bergsma, W. P. (1997).
+<em>Marginal models for categorical data</em>.
+Tilburg, The Netherlands: Tilburg University Press.
+<a href="http://stats.lse.ac.uk/bergsma/pdf/bergsma_phdthesis.pdf">http://stats.lse.ac.uk/bergsma/pdf/bergsma_phdthesis.pdf</a>
+</p>
+<p>Bergsma, W. P., Croon, M. A., &amp; Hagenaars, J. A. P. (2009).
+Marginal models for dependent, clustered, and longitudunal categorical data.
+Berlin: Springer.
+</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../cmm/help/ConstraintMatrix.html">ConstraintMatrix</a></code>, <code><a href="../../cmm/help/DesignMatrix.html">DesignMatrix</a></code>, <code><a href="../../cmm/help/DirectSum.html">DirectSum</a></code>
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'> a &lt;- matrix(1:12,3,4)
+ DirectSum(a)     #returns a
+ DirectSum(a,a)   #returns direct sum of a and a
+ DirectSum(a,a,a) #returns direct sum of a, a and a
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>cmm</em> version 1.0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

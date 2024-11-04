@@ -1,0 +1,340 @@
+<!DOCTYPE html><html><head><title>R: Methods for response, tccov, tvcov, and repeated Data Objects</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>DataMethods {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='DataMethods'>Methods for response, tccov, tvcov, and repeated Data Objects</h2>
+
+<h3>Description</h3>
+
+<p>Objects of class, <code>response</code>, contain response values, and possibly
+the corresponding times, binomial totals, nesting categories, censor
+indicators, and/or units of precision/Jacobian. Objects of class,
+<code>tccov</code>, contain time-constant or inter-individual, baseline
+covariates. Objects of class, <code>tvcov</code>, contain time-varying or
+intra-individual covariates. Objects of class, <code>repeated</code>,
+contain a <code>response</code> object and possibly <code>tccov</code> and
+<code>tvcov</code> objects.
+</p>
+<p>In formula and functions, the key words, <code>times</code> can be used to
+refer to the response times from the data object as a covariate,
+<code>individuals</code> to the index for individuals as a factor covariate,
+and <code>nesting</code> the index for nesting as a factor covariate. The
+latter two only work for W&amp;R notation.
+</p>
+<p>The following methods are available for accessing the contents of such
+data objects.
+</p>
+<p><code>as.data.frame</code>: places all of the variables in the data object
+in one dataframe, extending time-constant covariates to the length of
+the others unless the object has class, <code>tccov</code>. Binomial and
+censored response variables have two columns, respectively &lsquo;yes&rsquo; and
+&lsquo;no&rsquo; and response and censoring indicator, with the name given to the
+response.
+</p>
+<p><code>as.matrix</code>: places all of the variables in the data object
+in one matrix, extending time-constant covariates to the length of
+the others unless the object has class, <code>tccov</code>. If any
+covariates are factor variables (instead of the corresponding sets of
+indicator variables), the matrix will be character instead of numeric.
+</p>
+<p><code>covariates</code>: extracts covariate matrices from a data object (for
+formulae and functions, possibly for selected individuals. See
+<code><a href="../help/covariates.formulafn.html">covariates.formulafn</a></code>).
+</p>
+<p><code>covind</code>: gives the indexing of the response by individual (that
+is, the nesting indicator for observations within individuals). It can
+be used to expand time-constant covariates to the size of the repeated
+measurements response.
+</p>
+<p><code>delta</code>: extracts the units of measurement vector and Jacobian of
+any transformation of the response, possibly for selected individuals.
+Note that, if the unit of measurement/Jacobian is available in the
+<code>response</code> object, this is automatically included in the
+calculation of the likelihood function in all library model functions.
+</p>
+<p><code>units</code>: prints the variable names and their description
+and returns the latter.
+</p>
+<p><code>formula</code>: gives the formula used to create the time-constant
+covariate matrix of a data object (for formulae and functions, see
+<code><a href="../help/formula.formulafn.html">formula.formulafn</a></code>).
+</p>
+<p><code>names</code>: extracts the names of the response and/or covariates.
+</p>
+<p><code>nesting</code>: gives the coding variable(s) for individuals (same as
+<code>covind</code>) and also for nesting within individuals if available,
+possibly for selected individuals.
+</p>
+<p><code>nobs</code>: gives the number of observations per individual.
+</p>
+<p><code>plot</code>: plots the variables in the data object in various ways.
+For <code>repeated</code> objects, <code>name</code> can be a response or a
+time-varying covariate.
+</p>
+<p><code>print</code>: prints summary information about the variables in a data object.
+</p>
+<p><code>response</code>: extracts the response vector, possibly for selected
+individuals. If there are censored observations, this is a two-column
+matrix, with the censor indicator in the second column. For binomial
+data, it is a two-column matrix with &quot;positive&quot; (y) and &quot;negative&quot;
+(totals-y) frequencies.
+</p>
+<p><code>resptype</code>: extracts the type of each response.
+</p>
+<p><code>times</code>: extracts the times vector, possibly for selected
+individuals.
+</p>
+<p><code>transform</code>: transforms variables. For example,
+<code>transform(z, y=fcn1(y), times=fcn2(times))</code> where <code>fcn1</code>
+and <code>fcn2</code> are transformation functions. When the response is
+transformed, the Jacobian is automatically calculated. New response
+variables and covariates can be created in this way, if the left hand
+side is a new name (<code>ynew=fcn3(y)</code>), as well as replacing an old
+variable with the transformed one. If the transformation reverses the
+order of the responses, use its negative to keep the ordering and have
+a positive Jacobian; for example, <code>ry=-1/y</code>. For <code>repeated</code>
+objects, only the response and the times can be transformed.
+</p>
+<p><code>units</code>: prints the variable names and their units of measurement
+and returns the latter.
+</p>
+<p><code>weights</code>: extracts the weight vector, possibly for selected
+individuals.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>as.data.frame(x, ...)
+as.matrix(x, ...)
+covariates(z, ...)
+covind(z, ...)
+delta(z, ...)
+## S3 method for class 'tccov'
+formula(x, ...)
+## S3 method for class 'repeated'
+formula(x, ...)
+## S3 method for class 'tccov'
+names(x, ...)
+## S3 method for class 'repeated'
+names(x, ...)
+nesting(z, ...)
+nobs(z, ...)
+## S3 method for class 'response'
+plot(x, name=NULL, nind=NULL, nest=1, ccov=NULL, add=FALSE, lty=NULL, pch=NULL,
+	main=NULL, ylim=NULL, xlim=NULL, xlab=NULL, ylab=NULL, ...)
+## S3 method for class 'repeated'
+plot(x, name=NULL, nind=NULL, nest=1, ccov=NULL, add=FALSE, lty=NULL, pch=NULL,
+	main=NULL, ylim=NULL, xlim=NULL, xlab=NULL, ylab=NULL, ...)
+## S3 method for class 'tccov'
+print(x, ...)
+## S3 method for class 'repeated'
+print(x, nindmax=50, ...)
+response(z, ...)
+resptype(z, ...)
+times(z, ...)
+## S3 method for class 'response'
+transform(`_data`, times=NULL, units=NULL, ...)
+## S3 method for class 'repeated'
+transform(`_data`, times=NULL, ...)
+units(x, ...)
+## S3 method for class 'gnlm'
+weights(object, ...)
+## S3 method for class 'repeated'
+weights(object, nind=NULL, ...)
+## S3 method for class 'response'
+weights(object, nind=NULL, ...)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="DataMethods_:_x">x</code>, <code id="DataMethods_:_z">z</code></td>
+<td>
+<p>A <code>response</code>, <code>tccov</code>, <code>tvcov</code>, or
+<code>repeated</code> data object. For <code>covind</code> and <code>nobs</code>, this
+may also be a model.</p>
+</td></tr>
+
+<tr><td><code id="DataMethods_:_times">times</code></td>
+<td>
+<p>The function, when the times are to be transformed.</p>
+</td></tr>
+<tr><td><code id="DataMethods_:_names">names</code></td>
+<td>
+<p>The names of the response variable(s) or covariate(s).</p>
+</td></tr>
+<tr><td><code id="DataMethods_:_nind">nind</code></td>
+<td>
+<p>The numbers of individuals to be used. (For plotting,
+cannot be used simultaneously with <code>ccov</code>.)</p>
+</td></tr>
+
+
+
+
+<tr><td><code id="DataMethods_:_ccov">ccov</code></td>
+<td>
+<p>For plotting: If a vector of values for the time-constant
+covariates is supplied, only individuals having that set of values
+will have profiles plotted. These values must be in the order in which
+the covariates appear when the data object is printed. For factor
+variables, the codes must be given. If the name of a covariate is
+supplied, a set of graphs is plotted, one for each covariate value,
+showing profiles of all individuals having that value. (The covariate
+can have a maximum of six values.) Cannot be used simultaneously with
+<code>nind</code>.</p>
+</td></tr> 
+<tr><td><code id="DataMethods_:_nest">nest</code></td>
+<td>
+<p>For plotting: nesting category to plot.</p>
+</td></tr>
+<tr><td><code id="DataMethods_:_add">add</code></td>
+<td>
+<p>For plotting: add to previous plot.</p>
+</td></tr>
+<tr><td><code id="DataMethods_:_nindmax">nindmax</code></td>
+<td>
+<p>For printing a <code>response</code>, <code>tvcov</code>, or
+<code>repeated</code> object, if the number of individuals is greater than
+<code>nindmax</code>, the range of numbers of observations per individual is
+printed instead of the vector of numbers.</p>
+</td></tr>
+<tr><td><code id="DataMethods_:_name">name</code>, <code id="DataMethods_:_lty">lty</code>, <code id="DataMethods_:_pch">pch</code>, <code id="DataMethods_:_main">main</code>, <code id="DataMethods_:_ylim">ylim</code>, <code id="DataMethods_:_xlim">xlim</code>, <code id="DataMethods_:_xlab">xlab</code>, <code id="DataMethods_:_ylab">ylab</code></td>
+<td>
+<p> See base plot.</p>
+</td></tr>
+<tr><td><code id="DataMethods_:__data">_data</code>, <code id="DataMethods_:_units">units</code>, <code id="DataMethods_:_object">object</code></td>
+<td>
+<p> TBD.</p>
+</td></tr>
+<tr><td><code id="DataMethods_:_...">...</code></td>
+<td>
+<p> Arguments to other methods</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p>These methods extract information stored in <code>response</code>,
+<code>tccov</code>, <code>tvcov</code>, and <code>repeated</code> data objects created
+respectively by <code><a href="../help/restovec.html">restovec</a></code>, <code><a href="../help/tcctomat.html">tcctomat</a></code>,
+<code><a href="../help/tvctomat.html">tvctomat</a></code>, and <code><a href="../help/rmna.html">rmna</a></code>.
+</p>
+<p>Note that if a vector of binomial totals or a censoring indicator is
+present, this is extract as the second column of the matrix produced
+by the <code>response</code> method.
+</p>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../help/restovec.html">restovec</a></code>, <code><a href="../help/rmna.html">rmna</a></code>,
+<code><a href="../help/tcctomat.html">tcctomat</a></code>, <code><a href="../help/tvctomat.html">tvctomat</a></code>.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'># set up some data and create the objects
+#
+y &lt;- matrix(rnorm(20),ncol=5)
+tt &lt;- c(1,3,6,10,15)
+print(resp &lt;- restovec(y, times=tt, units="m", type="duration"))
+x &lt;- c(0,0,1,1)
+x2 &lt;- as.factor(c("a","b","a","b"))
+tcc &lt;- tcctomat(data.frame(x=x,x2=x2))
+z &lt;- matrix(rpois(20,5),ncol=5)
+tvc &lt;- tvctomat(z)
+print(reps &lt;- rmna(resp, tvcov=tvc, ccov=tcc))
+#
+plot(resp)
+plot(reps)
+plot(reps, nind=1:2)
+plot(reps, ccov=c(0,1))
+plot(reps, ccov="x2")
+plot(reps, name="z", nind=3:4, pch=1:2)
+plot(reps, name="z", ccov="x2")
+#
+response(resp)
+response(transform(resp, y=1/y))
+response(reps)
+response(reps, nind=2:3)
+response(transform(reps,y=1/y))
+#
+times(resp)
+times(transform(resp,times=times-6))
+times(reps)
+#
+delta(resp)
+delta(reps)
+delta(transform(reps,y=1/y))
+delta(transform(reps,y=1/y), nind=3)
+#
+nobs(resp)
+nobs(tvc)
+nobs(reps)
+#
+units(resp)
+units(reps)
+#
+resptype(resp)
+resptype(reps)
+#
+weights(resp)
+weights(reps)
+#
+covariates(tcc)
+covariates(tcc, nind=2:3)
+covariates(tvc)
+covariates(tvc, nind=3)
+covariates(reps)
+covariates(reps, nind=3)
+covariates(reps,names="x")
+covariates(reps,names="z")
+#
+names(tcc)
+names(tvc)
+names(reps)
+#
+nesting(resp)
+nesting(reps)
+#
+# because individuals are the only nesting, this is the same as
+covind(resp)
+covind(reps)
+#
+as.data.frame(resp)
+as.data.frame(tcc)
+as.data.frame(tvc)
+as.data.frame(reps)
+#
+# use in glm
+rm(y,x,z)
+glm(y~x+z, data=as.data.frame(reps))
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

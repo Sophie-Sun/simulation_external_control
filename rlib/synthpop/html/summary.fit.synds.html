@@ -1,0 +1,225 @@
+<!DOCTYPE html><html><head><title>R: Inference from synthetic data</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>summary.fit.synds {synthpop}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='summary.fit.synds'>Inference from synthetic data</h2>
+
+<h3>Description</h3>
+
+<p>Combines the results of models fitted to each of the <code>m</code> 
+synthetic data sets.</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>## S3 method for class 'fit.synds'
+summary(object, population.inference = FALSE, msel = NULL,
+  real.varcov = NULL, incomplete = NULL, ...)
+
+## S3 method for class 'summary.fit.synds'
+print(x, ...)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="summary.fit.synds_:_object">object</code></td>
+<td>
+<p>an object of class <code>fit.synds</code> created by fitting a model to 
+synthesised data set using function <code><a href="../../synthpop/help/glm.synds.html">glm.synds</a></code>, 
+<code><a href="../../synthpop/help/lm.synds.html">lm.synds</a></code>,<code><a href="../../synthpop/help/multinom.synds.html">multinom.synds</a></code> or <code><a href="../../synthpop/help/polr.synds.html">polr.synds</a></code>.</p>
+</td></tr>
+<tr><td><code id="summary.fit.synds_:_population.inference">population.inference</code></td>
+<td>
+<p>a logical value indicating whether inference 
+should be made to population quantities. If <code>FALSE</code> inference is made
+to the results that would be expected from an analysis of the original data. 
+This option should be selected if the synthetic data are being used for 
+exploratory analysis, but the final published results will be obtained by 
+running code on the original confidential data. If <code>population.inference = TRUE</code> 
+results would allow population inference to be made from the synthetic data. 
+In both cases the inference will depend on the synthesising model being 
+correct, but this can be checked by running the same analysis on the real 
+data, see <code><a href="../../synthpop/help/compare.fit.synds.html">compare.fit.synds</a></code>.</p>
+</td></tr>
+<tr><td><code id="summary.fit.synds_:_msel">msel</code></td>
+<td>
+<p>index or indices of the synthetic datasets (<code>1</code>, <code>...</code>,
+<code>m</code>), for which summaries of fitted models are to be produced. 
+If <code>NULL</code> (default) only the summary of combined estimates is produced.</p>
+</td></tr> 
+<tr><td><code id="summary.fit.synds_:_real.varcov">real.varcov</code></td>
+<td>
+<p>the estimated variance-covariance matrix of the fit of the 
+model to the original data. This parameter is used in the function 
+<code>compare.fit.synds</code> which has the original data as one of its parameters.</p>
+</td></tr>
+<tr><td><code id="summary.fit.synds_:_incomplete">incomplete</code></td>
+<td>
+<p>Logical variable as to whether population inference for 
+incomplete synthesis is to be used. If this is left at a <code>NULL</code> value 
+it will be determined by whether the dependent variable has been synthesised. 
+See also below as output.</p>
+</td></tr>
+<tr><td><code id="summary.fit.synds_:_...">...</code></td>
+<td>
+<p>additional parameters.</p>
+</td></tr>
+<tr><td><code id="summary.fit.synds_:_x">x</code></td>
+<td>
+<p>an object of class <code>summary.fit.synds</code>.</p>
+</td></tr>
+</table>
+
+
+<h3>Details</h3>
+
+<p>The mean of the estimates from each of the m synthetic data sets 
+yields asymptotically unbiased estimates of the coefficients if the observed 
+data conform to the distribution used for synthesis. The standard errors are 
+estimated differently depending whether inference is made for the results that 
+we would expect to obtain from the observed data or for the parameters of the 
+population that we assume the observed data are sampled from. The standard 
+errors also differ according to whether synthetic data were produced using 
+simple or proper synthesis (for details see Raab et al. (2017)).</p>
+
+
+<h3>Value</h3>
+
+<p>An object of class <code>summary.fit.synds</code> which is a list with the 
+following components:
+</p>
+<table>
+<tr><td><code>call</code></td>
+<td>
+<p>the original call to <code>glm.synds</code> or <code>lm.synds</code>.</p>
+</td></tr>
+<tr><td><code>proper</code></td>
+<td>
+<p>a logical value indicating whether synthetic data were 
+generated using proper synthesis.</p>
+</td></tr>
+<tr><td><code>population.inference</code></td>
+<td>
+<p>a logical value indicating whether inference 
+is made to population coefficients or to the results that would be expected 
+from an analysis of the original data (see above).</p>
+</td></tr> 
+<tr><td><code>incomplete</code></td>
+<td>
+<p>a logical value indicating whether the dependent variable 
+in the model was not synthesised. It is derived in the synthpop 
+implementation of the fitting functions (<code><a href="../../synthpop/help/lm.synds.html">lm.synds</a></code>, 
+<code><a href="../../synthpop/help/glm.synds.html">glm.synds</a></code>, <code><a href="../../synthpop/help/multinom.synds.html">multinom.synds</a></code> and 
+<code><a href="../../synthpop/help/polr.synds.html">polr.synds</a></code>) and saved with the fitted object. When 
+<code>TRUE</code> inference with <code>population.inference = TRUE</code> uses the 
+method proposed by Reiter (2003) for what he terms partially synthetic
+data. This method requires multiple syntheses (<code>m &gt; 1</code>). 
+If <code>m = 1</code>, <code>incomplete = TRUE</code> and <code>population.inference = TRUE</code> 
+the results will be still calculated and returned with warning. This will
+usually give standard errors that are larger than they should be. This 
+method can be forced by setting <code>incomplete = TRUE</code> as a parameter 
+because it can also be used for complete synthesis.</p>
+</td></tr> 
+<tr><td><code>fitting.function</code></td>
+<td>
+<p>function used to fit the model.</p>
+</td></tr> 
+<tr><td><code>m</code></td>
+<td>
+<p>the number of synthetic versions of the original (observed) data.</p>
+</td></tr> 
+<tr><td><code>coefficients</code></td>
+<td>
+<p>a matrix with combined estimates. If inference is 
+required to the results that would be obtained from an analysis of the 
+original data, (<code>population.inference = FALSE</code>) the coefficients are 
+given by <code>xpct(Beta)</code>, the standard errors by <code>xpct(se.Beta)</code> and
+the corresponding Z-statistic by <code>xpct(Z)</code>. If the synthetic data are 
+to be used to make inferences to population quantities 
+(<code>population.inference = TRUE</code>), the coefficients are given by 
+<code>Beta.syn</code>, their standard errors by <code>se.Beta.syn</code> and the 
+Z-statistic by <code>Z.syn</code> (see vignette on inference for more details).</p>
+</td></tr>
+<tr><td><code>n</code></td>
+<td>
+<p>a number of cases in the original data.</p>
+</td></tr> 
+<tr><td><code>k</code></td>
+<td>
+<p>the number of cases in the synthesised data. Note that if <code>k</code> 
+and <code>n</code> are not equal and <code>population.inference = FALSE</code> 
+(the default), then the standard errors produced will estimate what would 
+be expected by an analysis of the original data set of size <code>n</code>.</p>
+</td></tr>
+<tr><td><code>analyses</code></td>
+<td>
+<p><code>summary.glm</code> or <code>summary.lm</code> object respectively
+or a list of <code>m</code> such objects.</p>
+</td></tr> 
+<tr><td><code>msel</code></td>
+<td>
+<p>index or indices of synthetic data copies for which summaries 
+of fitted models are produced. If <code>NULL</code> only a summary of combined 
+estimates is produced.</p>
+</td></tr>
+</table>
+
+
+<h3>References</h3>
+
+<p>Nowok, B., Raab, G.M and Dibben, C. (2016). synthpop: Bespoke
+creation of synthetic data in R. <em>Journal of Statistical Software</em>,
+<b>74</b>(11), 1-26. <a href="https://doi.org/10.18637/jss.v074.i11">doi:10.18637/jss.v074.i11</a>.
+</p>
+<p>Raab, G.M., Nowok, B. and Dibben, C. (2017). Practical data synthesis for 
+large samples. <em>Journal of Privacy and Confidentiality</em>, <b>7</b>(3), 
+67-97. Available at: 
+<a href="https://journalprivacyconfidentiality.org/index.php/jpc/article/view/407">https://journalprivacyconfidentiality.org/index.php/jpc/article/view/407</a>
+</p>
+<p>Reiter, J.P. (2003) Inference for partially synthetic, public use microdata 
+sets. <em>Survey Methodology</em>, <b>29</b>, 181-188.
+</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../synthpop/help/compare.fit.synds.html">compare.fit.synds</a></code>, <code><a href="../../base/html/summary.html">summary</a></code>, <code><a href="../../base/html/print.html">print</a></code> 
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>ods &lt;- SD2011[1:1000,c("sex","age","edu","ls","smoke")]
+  
+### simple synthesis
+s1 &lt;- syn(ods, m = 5)
+f1 &lt;- glm.synds(smoke ~ sex + age + edu + ls, data = s1, family = "binomial")
+summary(f1)
+summary(f1, population.inference = TRUE)
+  
+### proper synthesis
+s2 &lt;- syn(ods, m = 5, method = "parametric", proper = TRUE)
+f2 &lt;- glm.synds(smoke ~ sex + age + edu + ls, data = s2, family = "binomial")
+summary(f2)
+summary(f2, population.inference = TRUE)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>synthpop</em> version 1.8-0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

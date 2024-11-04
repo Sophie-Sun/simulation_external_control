@@ -1,0 +1,151 @@
+<!DOCTYPE html><html><head><title>R: Fitting multinomial models to synthetic data</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>multinom.synds {synthpop}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='multinom.synds'>Fitting multinomial models to synthetic data</h2>
+
+<h3>Description</h3>
+
+<p>Fits multinomial models to the synthesised data set(s) 
+using the <code><a href="../../nnet/help/multinom.html">multinom</a></code> function.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>multinom.synds(formula, data,  ...)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="multinom.synds_:_formula">formula</code></td>
+<td>
+<p>a symbolic description of the model to be estimated. 
+A typical model has the form <code>response ~ predictors</code>. See
+the documentation of <code><a href="../../nnet/help/multinom.html">multinom</a></code> and
+<code><a href="../../stats/help/formula.html">formula</a></code> for details.</p>
+</td></tr>
+<tr><td><code id="multinom.synds_:_data">data</code></td>
+<td>
+<p>an object of class <code>synds</code>, which stands
+for 'synthesised data set'. It is typically created by
+function <code><a href="../../synthpop/help/syn.html">syn</a></code> and it includes <code>data$m</code> 
+synthesised data set(s).</p>
+</td></tr>
+<tr><td><code id="multinom.synds_:_...">...</code></td>
+<td>
+<p>additional parameters passed to <code><a href="../../nnet/help/multinom.html">multinom</a></code>.</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p>To print the results the print function (<code><a href="../../synthpop/help/print.fit.synds.html">print.fit.synds</a></code>) can
+be used. The <code><a href="../../base/html/summary.html">summary</a></code> function (<code><a href="../../synthpop/help/summary.fit.synds.html">summary.fit.synds</a></code>) 
+can be used to obtain the combined results of models fitted to each of the 
+<code>m</code> synthetic data sets.
+</p>
+<p>An object of class <code>fit.synds</code>. It is a list with the following 
+components:
+</p>
+<table>
+<tr><td><code>call</code></td>
+<td>
+<p>the original call to <code>multinom.synds</code>.</p>
+</td></tr>
+<tr><td><code>mcoefavg</code></td>
+<td>
+<p>combined (average) coefficient estimates.</p>
+</td></tr>
+<tr><td><code>mvaravg</code></td>
+<td>
+<p>combined (average) variance estimates of <code>mcoef</code>.</p>
+</td></tr>
+<tr><td><code>analyses</code></td>
+<td>
+<p>an object summarising the fit to each synthetic data set
+or a list of <code>m</code> such objects. Note that this is different from 
+the object created by <code>summary.multinom</code> to make it compatible 
+with other fitting methods. In particular the coefficients are vectors, 
+not matrices.</p>
+</td></tr>
+<tr><td><code>fitting.function</code></td>
+<td>
+<p>function used to fit the model.</p>
+</td></tr>    
+<tr><td><code>n</code></td>
+<td>
+<p>a number of cases in the original data.</p>
+</td></tr>  
+<tr><td><code>k</code></td>
+<td>
+<p>a number of cases in the synthesised data.</p>
+</td></tr>  
+<tr><td><code>proper</code></td>
+<td>
+<p>a logical value indicating whether synthetic data were 
+generated using proper synthesis.</p>
+</td></tr>
+<tr><td><code>m</code></td>
+<td>
+<p>the number of synthetic versions of the observed data.</p>
+</td></tr>
+<tr><td><code>method</code></td>
+<td>
+<p>a vector of synthesising methods applied to each variable
+in the saved synthesised data.</p>
+</td></tr>
+<tr><td><code>incomplete</code></td>
+<td>
+<p>a logical value indicating whether the dependent variable
+in the model was not synthesised.</p>
+</td></tr> 
+<tr><td><code>mcoef</code></td>
+<td>
+<p>a matrix of coefficients estimates from all <code>m</code> syntheses.</p>
+</td></tr>
+<tr><td><code>mvar</code></td>
+<td>
+<p>a matrix of variance estimates from all <code>m</code> syntheses.</p>
+</td></tr>
+</table>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../nnet/help/multinom.html">multinom</a></code>, <code><a href="../help/glm.synds.html">glm.synds</a></code>, 
+<code><a href="../help/polr.synds.html">polr.synds</a></code>, <code><a href="../help/print.fit.synds.html">print.fit.synds</a></code>,
+<code><a href="../help/summary.fit.synds.html">summary.fit.synds</a></code>, <code><a href="../help/compare.fit.synds.html">compare.fit.synds</a></code>
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>ods &lt;- SD2011[1:1000, c("sex", "age", "edu", "marital", "ls", "smoke")]
+s1 &lt;- syn(ods, m = 3)
+f1 &lt;- multinom.synds(edu  ~ sex + age, data = s1)
+summary(f1)
+print(f1, msel = 1:2)
+compare(f1, ods)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>synthpop</em> version 1.8-0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html><html><head><title>R: Multiplicative Poisson Distribution</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>MultPoisson {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='MultPoisson'>Multiplicative Poisson Distribution</h2>
+
+<h3>Description</h3>
+
+<p>These functions provide information about the multiplicative Poisson
+distribution with parameters <code>m</code> and <code>s</code>: density,
+cumulative distribution, quantiles, and random generation.
+</p>
+<p>The multiplicative Poisson distribution with <code>mu</code> <code class="reqn">= m</code> has density
+</p>
+<p style="text-align: center;"><code class="reqn">p(y) = c({\mu}, {\lambda})\exp({-\mu}) {\mu}^{y} {\lambda}^({y}^2) / {y!}%
+</code>
+</p>
+
+<p>with <code class="reqn">s &lt;= 1</code> for <code class="reqn">y = 0, \ldots</code>, where c(.) is a normalizing
+constant.
+</p>
+<p>Note that it only allows for underdispersion, not being defined for
+<code class="reqn">s &gt; 1</code>.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>dmultpois(y, m, s, log=FALSE)
+pmultpois(q, m, s)
+qmultpois(p, m, s)
+rmultpois(n, m, s)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="MultPoisson_:_y">y</code></td>
+<td>
+<p>vector of counts</p>
+</td></tr>
+<tr><td><code id="MultPoisson_:_q">q</code></td>
+<td>
+<p>vector of quantiles</p>
+</td></tr>
+<tr><td><code id="MultPoisson_:_p">p</code></td>
+<td>
+<p>vector of probabilities</p>
+</td></tr>
+<tr><td><code id="MultPoisson_:_n">n</code></td>
+<td>
+<p>number of values to generate</p>
+</td></tr>
+<tr><td><code id="MultPoisson_:_m">m</code></td>
+<td>
+<p>scalar or vector of means</p>
+</td></tr>
+<tr><td><code id="MultPoisson_:_s">s</code></td>
+<td>
+<p>scalar or vector of overdispersion parameters, all of which
+must lie in (0,1). </p>
+</td></tr>
+<tr><td><code id="MultPoisson_:_log">log</code></td>
+<td>
+<p>if TRUE, log probabilities are supplied.</p>
+</td></tr>
+</table>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../stats/html/Poisson.html">dpois</a></code> for the Poisson, <code><a href="../help/ddoublepois.html">ddoublepois</a></code> for
+the double Poisson, <code><a href="../help/dpvfpois.html">dpvfpois</a></code> for the power variance
+function Poisson, <code><a href="../help/dconsul.html">dconsul</a></code> for the Consul
+generalized Poisson, <code><a href="../help/dgammacount.html">dgammacount</a></code> for the gamma count, and
+<code><a href="../../stats/html/NegBinomial.html">dnbinom</a></code> for the negative binomial distribution.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>dmultpois(5,10,0.9)
+pmultpois(5,10,0.9)
+qmultpois(0.85,10,0.9)
+rmultpois(10,10,0.9)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

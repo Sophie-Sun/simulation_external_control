@@ -1,0 +1,128 @@
+<!DOCTYPE html><html><head><title>R: Produce Individual Time Profiles for Plotting</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>iprofile {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='iprofile'>Produce Individual Time Profiles for Plotting</h2>
+
+<h3>Description</h3>
+
+<p><code>iprofile</code> is used for plotting individual profiles over time
+for objects obtained from dynamic models. It produces output for
+plotting recursive fitted values for individual time profiles from
+such models.
+</p>
+<p>See <code><a href="../help/mprofile.html">mprofile</a></code> for plotting marginal profiles.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>## S3 method for class 'iprofile'
+plot(x, nind=1, observed=TRUE, intensity=FALSE,
+	add=FALSE, lty=NULL, pch=NULL, ylab=NULL, xlab=NULL,
+	main=NULL, ylim=NULL, xlim=NULL, ...)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="iprofile_:_x">x</code></td>
+<td>
+<p>An object of class <code>iprofile</code>, e.g. <code>x = iprofile(z, plotsd=FALSE)</code>,
+where <code>z</code> is an object of class <code>recursive</code>, from
+<code>carma</code>, <code>elliptic</code>,
+<code>gar</code>, <code>kalcount</code>,
+<code>kalseries</code>, <code>kalsurv</code>, or
+<code>nbkal</code>.
+If <code>plotsd</code> is If TRUE, plots standard deviations around profile
+(<code>carma</code> and <code>elliptic</code> only).</p>
+</td></tr>
+<tr><td><code id="iprofile_:_nind">nind</code></td>
+<td>
+<p>Observation number(s) of individual(s) to be plotted.</p>
+</td></tr>
+<tr><td><code id="iprofile_:_observed">observed</code></td>
+<td>
+<p>If TRUE, plots observed responses.</p>
+</td></tr>
+<tr><td><code id="iprofile_:_intensity">intensity</code></td>
+<td>
+<p>If z has class, <code>kalsurv</code>, and this is TRUE, the
+intensity is plotted instead of the time between events.</p>
+</td></tr>
+<tr><td><code id="iprofile_:_add">add</code></td>
+<td>
+<p>If TRUE, the graph is added to an existing plot.</p>
+</td></tr>
+
+<tr><td><code id="iprofile_:_lty">lty</code>, <code id="iprofile_:_pch">pch</code>, <code id="iprofile_:_main">main</code>, <code id="iprofile_:_ylim">ylim</code>, <code id="iprofile_:_xlim">xlim</code>, <code id="iprofile_:_xlab">xlab</code>, <code id="iprofile_:_ylab">ylab</code></td>
+<td>
+<p> See base plot.</p>
+</td></tr>
+<tr><td><code id="iprofile_:_...">...</code></td>
+<td>
+<p>Arguments passed to other functions.</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p><code>iprofile</code> returns information ready for plotting by
+<code>plot.iprofile</code>.
+</p>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../help/mprofile.html">mprofile</a></code>
+<code><a href="../help/plot.residuals.html">plot.residuals</a></code>.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>## Not run: 
+## try this after you have repeated package installed
+library(repeated)
+times &lt;- rep(1:20,2)
+dose &lt;- c(rep(2,20),rep(5,20))
+mu &lt;- function(p) exp(p[1]-p[3])*(dose/(exp(p[1])-exp(p[2]))*
+	(exp(-exp(p[2])*times)-exp(-exp(p[1])*times)))
+shape &lt;- function(p) exp(p[1]-p[2])*times*dose*exp(-exp(p[1])*times)
+conc &lt;- matrix(rgamma(40,1,scale=mu(log(c(1,0.3,0.2)))),ncol=20,byrow=TRUE)
+conc[,2:20] &lt;- conc[,2:20]+0.5*(conc[,1:19]-matrix(mu(log(c(1,0.3,0.2))),
+	ncol=20,byrow=TRUE)[,1:19])
+conc &lt;- ifelse(conc&gt;0,conc,0.01)
+z &lt;- gar(conc, dist="gamma", times=1:20, mu=mu, shape=shape,
+	preg=log(c(1,0.4,0.1)), pdepend=0.5, pshape=log(c(1,0.2)))
+# plot individual profiles and the average profile
+plot(iprofile(z), nind=1:2, pch=c(1,20), lty=3:4)
+plot(mprofile(z), nind=1:2, lty=1:2, add=TRUE)
+
+## End(Not run)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

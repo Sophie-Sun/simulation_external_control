@@ -1,0 +1,106 @@
+<!DOCTYPE html><html><head><title>R: Synthesis from a saturated model based on all combinations of...</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>syn.satcat {synthpop}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='syn.satcat'>Synthesis from a saturated model based on all combinations of the 
+predictor variables.</h2>
+
+<h3>Description</h3>
+
+<p>Synthesises one variable (<code>y</code>) from all possible 
+combinations of its precitors (<code>x</code>). A bootstrap sample is created 
+from the original values of <code>y</code> within each unique combinations of 
+of <code>xp</code> (the syntheisied values of the grouping variable).</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>syn.satcat(y, x, xp, proper = FALSE, ...)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="syn.satcat_:_y">y</code></td>
+<td>
+<p>an original data vector of length <code>n</code> for the satcat variable.</p>
+</td></tr>
+<tr><td><code id="syn.satcat_:_x">x</code></td>
+<td>
+<p>a matrix (<code>n</code> x <code>p</code>) with the original predictor variables
+for <code>y</code>.</p>
+</td></tr>
+<tr><td><code id="syn.satcat_:_xp">xp</code></td>
+<td>
+<p>a matrix (<code>k</code> x <code>p</code>) with synthetic values of <code>x</code>.</p>
+</td></tr>
+<tr><td><code id="syn.satcat_:_proper">proper</code></td>
+<td>
+<p>if <code>proper = TRUE</code> <code>x</code> and <code>y</code> are replaced 
+with a bootstrap sample before synthesis, thus effectively sampling from 
+the posterior distribution of the model, given the data.</p>
+</td></tr> 
+<tr><td><code id="syn.satcat_:_...">...</code></td>
+<td>
+<p>additional parameters.</p>
+</td></tr>
+</table>
+
+
+<h3>Details</h3>
+
+<p>It is intended that the variables in <code>x</code> are categorical (factor) 
+variables. If <code>y</code> is also a categorical variable <code>syn.satcat</code> will 
+give the same results as fitting a saturated polychotomous regression model but 
+will usually be much faster. <code>syn.satcat</code> will fail with an error message 
+if previous syntheses have generated a combination of variables in <code>xp</code> 
+that was not present in <code>x</code>. Use of the <code>syn.catall</code> method for 
+grouped variables can overcome this.</p>
+
+
+<h3>Value</h3>
+
+<p>A list with two components:
+</p>
+<table>
+<tr><td><code>res</code></td>
+<td>
+<p>a data frame of dimension <code>k x p</code> containing the synthesised data.</p>
+</td></tr>
+<tr><td><code>fit</code></td>
+<td>
+<p>the cross-tabulation of the original predictor variables.</p>
+</td></tr>
+</table>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>ods &lt;- SD2011[, c("region", "sex", "agegr", "placesize")]
+
+s1 &lt;- syn(ods, method = c("sample", "cart", "satcat", "cart"))
+
+## Not run: 
+### mostly fails because too many small categories
+s2 &lt;- syn(ods, method = c("sample", "cart", "cart", "satcat"))
+## End(Not run)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>synthpop</em> version 1.8-0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

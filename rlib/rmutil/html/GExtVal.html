@@ -1,0 +1,113 @@
+<!DOCTYPE html><html><head><title>R: Generalized Extreme Value Distribution</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>Generalized Extreme Value {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='Generalized+20Extreme+20Value'>Generalized Extreme Value Distribution</h2>
+
+<h3>Description</h3>
+
+<p>These functions provide information about the generalized extreme
+value distribution with location parameter equal to <code>m</code>, dispersion
+equal to <code>s</code>, and family parameter equal to <code>f</code>: density,
+cumulative distribution, quantiles, log hazard, and random generation.
+</p>
+<p>The generalized extreme value distribution has density
+</p>
+<p style="text-align: center;"><code class="reqn">
+  f(y) =
+  y^{\nu-1} \exp(y^\nu/\nu) \frac{\sigma}{\mu}
+  \frac{\exp(y^\nu/\nu)}{\mu^{\sigma-1}/(1-I(\nu&gt;0)+sign(\nu)
+  exp(-\mu^-\sigma))}\exp(-(\exp(y^\nu\nu)/\mu)^\sigma)</code>
+</p>
+
+<p>where <code class="reqn">\mu</code> is the location parameter of the distribution,
+<code class="reqn">\sigma</code> is the dispersion, <code class="reqn">\nu</code> is the family
+parameter, <code class="reqn">I()</code> is the indicator function, and <code class="reqn">y&gt;0</code>.
+</p>
+<p><code class="reqn">\nu=1</code> a truncated extreme value distribution.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>dgextval(y, s, m, f, log=FALSE)
+pgextval(q, s, m, f)
+qgextval(p, s, m, f)
+rgextval(n, s, m, f)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="Generalized+20Extreme+20Value_:_y">y</code></td>
+<td>
+<p>vector of responses.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Extreme+20Value_:_q">q</code></td>
+<td>
+<p>vector of quantiles.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Extreme+20Value_:_p">p</code></td>
+<td>
+<p>vector of probabilities</p>
+</td></tr>
+<tr><td><code id="Generalized+20Extreme+20Value_:_n">n</code></td>
+<td>
+<p>number of values to generate</p>
+</td></tr>
+<tr><td><code id="Generalized+20Extreme+20Value_:_m">m</code></td>
+<td>
+<p>vector of location parameters.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Extreme+20Value_:_s">s</code></td>
+<td>
+<p>vector of dispersion parameters.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Extreme+20Value_:_f">f</code></td>
+<td>
+<p>vector of family parameters.</p>
+</td></tr>
+<tr><td><code id="Generalized+20Extreme+20Value_:_log">log</code></td>
+<td>
+<p>if TRUE, log probabilities are supplied.</p>
+</td></tr>
+</table>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>See Also</h3>
+
+<p><code><a href="../../stats/html/Weibull.html">dweibull</a></code> for the Weibull distribution.
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>dgextval(1, 2, 1, 2)
+pgextval(1, 2, 1, 2)
+qgextval(0.82, 2, 1, 2)
+rgextval(10, 2, 1, 2)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

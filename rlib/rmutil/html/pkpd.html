@@ -1,0 +1,143 @@
+<!DOCTYPE html><html><head><title>R: Pharmacokinetic Compartment Models</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>pkpd {rmutil}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='pkpd'>Pharmacokinetic Compartment Models</h2>
+
+<h3>Description</h3>
+
+<p>Mean functions for use in fitting pharmacokineticcompartment models models.
+</p>
+<p><code>mu1.0o1c</code>: open zero-order one-compartment model
+</p>
+<p><code>mu1.1o1c</code>: open first-order one-compartment model
+</p>
+<p><code>mu1.1o2c</code>: open first-order two-compartment model (ordered)
+</p>
+<p><code>mu1.1o2cl</code>: open first-order two-compartment model (ordered,
+absorption and transfer equal)
+</p>
+<p><code>mu1.1o2cc</code>: open first-order two-compartment model (circular)
+</p>
+<p>Simultaneous models for parent drug and metabolite:
+</p>
+<p><code>mu2.0o1c</code>: zero-order one-compartment model
+</p>
+<p><code>mu2.0o2c1</code>: zero-order two-compartment for parent,
+one-compartment for metabolite, model
+</p>
+<p><code>mu2.0o2c2</code>: zero-order two-compartment model for both parent and
+metabolite
+</p>
+<p><code>mu2.1o1c</code>: first-order one-compartment model
+</p>
+<p><code>mu2.0o1cfp</code>: zero-order one-compartment first-pass model
+</p>
+<p><code>mu2.0o2c1fp</code>: zero-order two-compartment for parent,
+one-compartment for metabolite, model with first-pass
+</p>
+<p><code>mu2.0o2c2fp</code>: zero-order two-compartment model for both parent and
+metabolite with first-pass
+</p>
+<p><code>mu2.1o1cfp</code>: first-order one-compartment first-pass model
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>mu1.0o1c(p, times, dose=1, end=0.5)
+mu1.1o1c(p, times, dose=1)
+mu1.1o2c(p, times, dose=1)
+mu1.1o2cl(p, times, dose=1)
+mu1.1o2cc(p, times, dose=1)
+mu2.0o1c(p, times, dose=1, ind, end=0.5)
+mu2.0o2c1(p, times, dose=1, ind, end=0.5)
+mu2.0o2c2(p, times, dose=1, ind, end=0.5)
+mu2.1o1c(p, times, dose=1, ind)
+mu2.0o1cfp(p, times, dose=1, ind, end=0.5)
+mu2.0o2c1fp(p, times, dose=1, ind, end=0.5)
+mu2.0o2c2fp(p, times, dose=1, ind, end=0.5)
+mu2.1o1cfp(p, times, dose=1, ind)
+</code></pre>
+
+
+<h3>Arguments</h3>
+
+<table>
+<tr><td><code id="pkpd_:_p">p</code></td>
+<td>
+<p>Vector of parameters. See the source file for details.</p>
+</td></tr>
+<tr><td><code id="pkpd_:_times">times</code></td>
+<td>
+<p>Vector of times.</p>
+</td></tr>
+<tr><td><code id="pkpd_:_dose">dose</code></td>
+<td>
+<p>Vector of dose levels.</p>
+</td></tr>
+<tr><td><code id="pkpd_:_ind">ind</code></td>
+<td>
+<p>Indicator whether parent drug or metabolite.</p>
+</td></tr>
+<tr><td><code id="pkpd_:_end">end</code></td>
+<td>
+<p>Time infusion ends.</p>
+</td></tr>
+</table>
+
+
+<h3>Value</h3>
+
+<p>The profile of mean concentrations for the given times and doses is
+returned.
+</p>
+
+
+<h3>Author(s)</h3>
+
+<p>J.K. Lindsey</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>## Not run: 
+library(repeated)
+times &lt;- rep(1:20,2)
+dose &lt;- c(rep(2,20),rep(5,20))
+# set up a mean function for gar based on mu1.1o1c:
+mu &lt;- function(p) {
+	ka &lt;- exp(p[2])
+	ke &lt;- exp(p[3])
+	exp(p[2]-p[1])/(ka-ke)*(exp(-ke*times)-exp(-ka*times))}
+conc &lt;- matrix(rgamma(40,2,scale=mu(log(c(1,0.3,0.2)))/2),ncol=20,byrow=TRUE)
+conc[,2:20] &lt;- conc[,2:20]+0.5*(conc[,1:19]-matrix(mu(log(c(1,0.3,0.2))),
+	ncol=20,byrow=TRUE)[,1:19])
+conc &lt;- ifelse(conc&gt;0,conc,0.01)
+gar(conc, dist="gamma", times=1:20, mu=mu, preg=log(c(1,0.4,0.1)),
+	pdepend=0.1, pshape=1)
+# changing variance
+shape &lt;- mu
+gar(conc, dist="gamma", times=1:20, mu=mu, preg=log(c(0.5,0.4,0.1)),
+	pdep=0.1, shape=shape, pshape=log(c(0.5,0.4,0.1)))
+
+## End(Not run)
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>rmutil</em> version 1.1.10 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html><html><head><title>R: Adjective Checklist Data</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.css">
+<script type="text/javascript">
+const macros = { "\\R": "\\textsf{R}", "\\code": "\\texttt"};
+function processMathHTML() {
+    var l = document.getElementsByClassName('reqn');
+    for (let e of l) { katex.render(e.textContent, e, { throwOnError: false, macros }); }
+    return;
+}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.15.3/dist/katex.min.js"
+    onload="processMathHTML();"></script>
+<link rel="stylesheet" type="text/css" href="R.css" />
+</head><body><div class="container">
+
+<table style="width: 100%;"><tr><td>acl {cmm}</td><td style="text-align: right;">R Documentation</td></tr></table>
+
+<h2 id='acl'>Adjective Checklist Data</h2>
+
+<h3>Description</h3>
+
+<p>Scores of 433 students on 218 items from a Dutch version of the Adjective Checklist.
+</p>
+
+
+<h3>Usage</h3>
+
+<pre><code class='language-R'>data(acl)</code></pre>
+
+
+<h3>Format</h3>
+
+<p>A 433 by 218 matrix containing integers. <code>dimnames(acl)[[2]]</code> are adjectives
+</p>
+
+
+<h3>Details</h3>
+
+<p>Each item is an adjective with five ordered answer categories 
+(0 = completely disagree, 1 = disagree, 2 = agree nor disagree, 3 = agree, 4 = completely agree).
+The respondents were instructed to consider whether an adjective described their 
+personality, and mark the answer category that fits best to this description.
+The 218 items constitute 22 scales (see table); 
+77 items of the 218 items that constitute the ten scales were negatively worded.
+The negatively worded items are indicated by an asterisk in the <code>dimnames</code>
+and their item scores have been reversed. The Deference scale measures in fact the opposite of Deference.
+</p>
+
+<table>
+<tr>
+ <td style="text-align: left;">
+Communality </td><td style="text-align: left;"> Items 1-10    </td><td style="text-align: center;"> </td><td style="text-align: left;"> Change              </td><td style="text-align: left;">  Items 111-119 </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+Achievement </td><td style="text-align: left;"> Items 11-20   </td><td style="text-align: center;"> </td><td style="text-align: left;"> Succorance          </td><td style="text-align: left;">  Items 120-129 </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+Dominance   </td><td style="text-align: left;"> Items 21-30   </td><td style="text-align: center;"> </td><td style="text-align: left;"> Abasement           </td><td style="text-align: left;">  Items 130-139 </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+Endurance   </td><td style="text-align: left;"> Items 31-40   </td><td style="text-align: center;"> </td><td style="text-align: left;"> Deference*          </td><td style="text-align: left;">  Items 140-149 </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+Order       </td><td style="text-align: left;"> Items 41-50   </td><td style="text-align: center;"> </td><td style="text-align: left;"> Personal Adjustment </td><td style="text-align: left;">  Items 150-159 </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+Intraception</td><td style="text-align: left;"> Items 51-60   </td><td style="text-align: center;"> </td><td style="text-align: left;"> Ideal Self          </td><td style="text-align: left;">  Items 160-169 </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+Nurturance  </td><td style="text-align: left;"> Items 61-70   </td><td style="text-align: center;"> </td><td style="text-align: left;"> Critical parent     </td><td style="text-align: left;">  Items 170-179 </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+Affiliation </td><td style="text-align: left;"> Items 71-80   </td><td style="text-align: center;"> </td><td style="text-align: left;"> Nurturant parent    </td><td style="text-align: left;">  Items 180-189 </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+Exhibition  </td><td style="text-align: left;"> Items 81-90   </td><td style="text-align: center;"> </td><td style="text-align: left;"> Adult               </td><td style="text-align: left;">  Items 190-199 </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+Autonomy    </td><td style="text-align: left;"> Items 91-100  </td><td style="text-align: center;"> </td><td style="text-align: left;"> Free Child          </td><td style="text-align: left;">  Items 200-209 </td>
+</tr>
+<tr>
+ <td style="text-align: left;">
+Aggression  </td><td style="text-align: left;"> Items 101-110 </td><td style="text-align: center;"> </td><td style="text-align: left;"> Adapted Child       </td><td style="text-align: left;">  Items 210-218 </td>
+</tr>
+
+</table>
+
+
+
+<h3>Source</h3>
+
+<p>Data were kindly made available by H. C. M. Vorst from the University of Amsterdam.
+The original Adjective Checklist was developed by Gough and Heilbrun (1980).
+</p>
+
+
+<h3>References</h3>
+
+<p>Gough, H. G., &amp; Heilbrun,A. B. (1980) 
+<em>The Adjective Check List, Manual 1980 Edition</em>.
+Consulting Psychologists Press.
+</p>
+<p>Van der Ark, L. A. (2007) 
+Mokken scale analysis in <span class="pkg">R</span>. 
+<em>Journal of Statistical Software</em>.
+<a href="https://doi.org/10.18637/jss.v020.i11">doi:10.18637/jss.v020.i11</a>
+</p>
+
+
+<h3>Examples</h3>
+
+<pre><code class='language-R'>data(acl)
+dat &lt;- acl + 1   # CMM requires scores starting at 1.
+</code></pre>
+
+<hr /><div style="text-align: center;">[Package <em>cmm</em> version 1.0 <a href="00Index.html">Index</a>]</div>
+</div>
+</body></html>
