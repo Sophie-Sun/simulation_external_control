@@ -5,49 +5,46 @@ library(ggplot2)
 
 here::i_am("src/case_example.R")
 source("src/generate_X_dist.R")
-source("src/generate_X_syn.R")
-source("src/generate_y.R")
-source("src/generate_trt.R")
+source("src/gen_data.R")
+
 ### generate from pre-specified distribution
-n <- 150
-X <- generate_X_dist(n = n, p = 10, rho = 0.5)
+## this is a case with small overlap of propensity score < 50% for trt = 1, 
+## since X2, X3, X4, X5 are highly correlated
+adat <- gen_data(n = 150, n0 = 100,
+                 diff_var = c("X2", "X3", "X4"), diff_val = c(1, 1, 1),
+                 y_form = "0.5*trt + (X1 == 'N') + X2*2 + 0.5*X3 + X9",
+                 p = 30,
+                 rho = 0.8)
 
-# # Data frame with columns for logistic regression propensity score model
-# ps_model_mat <- model.matrix(~ X3, X)
-# 
-# # Solve for beta_0 and beta_1 of propensity score model.
-# prop_score_beta <- 
-#   nleqslv::nleqslv(c(0, 0),
-#                    solve_for_beta,
-#                    ps_model_mat = ps_model_mat,
-#                    n0 = n*2/3,
-#                    n1 = n*1/3,
-#                    prop_score_covariate_diff = 0.5)$x
-# prop_score_beta
+## change X2 to X7 with overlap < 80%, good separate
+## for "X7 = 4" will lead to complete separation
+adat <- gen_data(n = 150, n0 = 100,
+                 diff_var = "X7", diff_val = 2,
+                 y_form = "0.5*trt + (X1 == 'N') + 4*X7 + 0.5*X3")
 
-# ## coefficient are chosen such that E(P(T=1|X)) = 0.33 
-# ## and with E(X3|T=1) - E(X3|T=1) = 1.2 (< 50% overlap in ps score)
-ps <- plogis(-1.087 + 1.822*X$X3)
-trt <- stats::rbinom(n = n, size = 1, prob = ps)
-mean(ps)
-mean(trt)
-data.frame(ps = ps, trt = as.character(trt), X3 = X$X3) %>%
-  group_by(trt) %>% summarise(mean_X3 = mean(X3))
+adat <- gen_data(n = 150, n0 = 100,
+                 diff_var = "X7", diff_val = -2,
+                 y_form = "0.05*trt + 1*(X1 == 'N') + 0.02*X7 + 0.5*X3",
+                 p = 30)
 
-## 
-data.frame(ps = ps, trt = as.character(trt), X3 = X$X3) %>%
-  ggplot(aes(ps, group = trt, color = trt, fill = trt)) +
-  geom_histogram(aes(y = ..density..), position = "identity", alpha = 0.5) +
-  geom_density(alpha = 0.3) 
+### overlap of ps score calculation if consider all covariates
+## propensity score weighting
+covars_base <- adat %>% select(starts_with("X")) %>% colnames()
+#Generating propensity score weights for the ATT
+W.out <- WeightIt::weightit(as.formula(paste0("trt ~ ", paste0(covars_base, collapse = "+"))),
+                            data = adat,
+                            method = "glm",
+                            estimand = "ATT")
+cobalt::love.plot(W.out, binary = "std", thresholds = c(m = .1))
 
-data.frame(ps = ps, trt = as.character(trt), X3 = X$X3) %>%
-  ggplot(aes(X3, group = trt, color = trt, fill = trt)) +
-  geom_histogram(aes(y = ..density..), position = "identity", alpha = 0.5) +
-  geom_density(alpha = 0.3)
+## propensity score overlap
+cobalt::bal.plot(W.out, var.name = "prop.score",
+                 which = "unadjusted", mirror = TRUE,
+                 type = "histogram", colors = c("white", "black"))
 
-## generating outcome
-fx <- with(X, 3+(X1 == "N") + 0.5*X3 + 0.5*(X5 == "Y") + trt)
-y <- fx + rnorm(n)
-adat <- cbind(X, trt = trt, y = y)
+## check outcome model
+o_m <- glm(Y ~ ., data = adat)
+summary(o_m)
 
-lm(y ~ X1 + X2 +X3 + X5 + trt, data = adat)
+## looks like overall the outcome model all runs very well?
+

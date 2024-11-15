@@ -16,7 +16,7 @@
 #' @export
 #' @examples
 #' X <- generate_X_dist(n=100, p=10, rho=0.5)
-generate_X_dist <- function(n, p, rho = 0.5){
+generate_X_dist <- function(n, p, rho = 0.8){
   ############################################
   # X1~ ber(0,0.5)
   # X2~ exp(1)
