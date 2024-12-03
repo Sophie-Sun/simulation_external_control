@@ -2,10 +2,7 @@
 title: Case example for causal inference
 author: Georgina
 date: "`r format(Sys.time(), '%d %B, %Y')`"
-output:
-  prettydoc::html_pretty:
-    theme: HPSTR
-    highlight: github
+output: github_document
 ---
 # **Causal inference with or without regularization with many noisy covariates** #
 
