@@ -15,7 +15,11 @@ if (!dir.exists(here("rlib")))
 if(!require(gittargets)) {
   
   remotes::install_version("synthpop", version = "1.8-0", upgrade = "never", 
-                           lib = here("rlib"), 
+                           lib = here::here("rlib"), 
                            repos = "https://cloud.r-project.org/")
+  remotes::install_version("splitTools", version = "1.0.1", upgrade = "never", 
+                           lib = here::here("rlib"), 
+                           repos = "https://cloud.r-project.org/")
+  
 }
 
