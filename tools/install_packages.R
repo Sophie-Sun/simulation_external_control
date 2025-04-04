@@ -20,6 +20,15 @@ if(!require(gittargets)) {
   remotes::install_version("splitTools", version = "1.0.1", upgrade = "never", 
                            lib = here::here("rlib"), 
                            repos = "https://cloud.r-project.org/")
-  
+  remotes::install_version("tmle", version = "2.0.1.1", upgrade = "never", 
+                           lib = here::here("rlib"), 
+                           repos = "https://cloud.r-project.org/")
+  remotes::install_version("DoubleML", version = "1.0.1", upgrade = "never", 
+                           lib = here::here("rlib"), 
+                           repos = "https://cloud.r-project.org/")
+  remotes::install_version("mlr3verse", version = "0.3.1", upgrade = "never", 
+                            lib = here::here("rlib"), 
+                            repos = "https://cloud.r-project.org/")
+  remotes::install_github("mlr-org/mlr3extralearners", lib = here::here("rlib"))
 }
 
