@@ -41,6 +41,7 @@ generate_X_dist <- function(n, p, rho = 0.8){
   })
   X <- as.data.frame(cbind(x_bin, x_exp, x_norm_cor, x_multinom, x_norm_ind))
   colnames(X) <- paste0("X", 1:(dim(X)[2]))
+  X <- X %>% mutate_if(is.character, as.factor)
   return(X)
 }
 

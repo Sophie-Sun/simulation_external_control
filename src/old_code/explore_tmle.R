@@ -202,6 +202,29 @@ tmle_out <-
        g.SL.library = c("SL.glm", "tmle.SL.dbarts.k.5"), V.Q = 5, V.g = 5, 
        prescreenW.g = FALSE)
 
+tmle1_out <- 
+  tmle(Y = Y, A = A, W = W, family = "gaussian", fluctuation = "logistic",
+       # Q.SL.library = c("SL.glmnet", "SL.gam", "SL.xgboost", "SL.randomForest"),
+       # g.SL.library = c("SL.glmnet", "SL.gam", "SL.xgboost", "SL.randomForest"),
+       g1W = tmle_out$g$g1W, V.Q = 5, V.g = 5,
+       prescreenW.g = FALSE)
+
+source(here::here("src/old_code/tmle_test.R"))
+tmle1_out <- 
+  tmle(Y = Y, A = A, W = W, family = "gaussian", fluctuation = "logistic",
+       Q.SL.library = c("SL.glmnet", "SL.gam", "SL.xgboost", "SL.randomForest"),
+       g.SL.library = c("SL.glmnet", "SL.gam", "SL.xgboost", "SL.randomForest"),
+       V.Q = 5, V.g = 5,
+       prescreenW.g = FALSE)
+
+tmle_out <- 
+  tmle(Y = Y, A = A, W = W, family = "gaussian", fluctuation = "logistic",
+       Q = tmle_out$Qinit$Q, 
+       Q.SL.library = c("SL.glmnet", "SL.gam", "SL.xgboost", "SL.randomForest"),
+       g.SL.library = c("SL.glmnet", "SL.gam", "SL.xgboost", "SL.randomForest"),
+       V.Q = 5, V.g = 5, 
+       prescreenW.g = FALSE)
+
 tmle_out1 <- 
   tmle(Y = Y, A = A, W = W, family = "gaussian", fluctuation = "logistic",
        Q = tmle_out$Qinit$Q, 

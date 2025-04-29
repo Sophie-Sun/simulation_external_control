@@ -103,16 +103,20 @@ set.seed(8215432)
 
 obj_dml_irm_pipe_ensemble=DoubleMLIRM$new(obj_dml_data,
                                           ml_g=ensemble_pipe_regr,
-                                          ml_m= ensemble_pipe_classif , n_folds=3, score="ATTE")
+                                          ml_m= ensemble_pipe_classif, 
+                                          n_folds=3, score="ATTE")
 
-obj_dml_irm_pipe_ensemble$fit()
+obj_dml_irm_pipe_ensemble$fit(store_predictions=TRUE, store_models=TRUE)
+### prediction for propensity score
+obj_dml_irm_pipe_ensemble$predictions$ml_m[, , 1]
 
 print(obj_dml_irm_pipe_ensemble)
 set.seed(8215432)
 
 obj_dml_irm_pipe_ensembler=DoubleMLIRM$new(obj_dml_data,
                                            ml_g=ensemble_pipe_regr,
-                                           ml_m= ensemble_pipe_classif , n_folds=3, n_rep=10, score="ATTE")
+                                           ml_m= ensemble_pipe_classif, 
+                                           n_folds=3, n_rep=10, score="ATTE")
 
 obj_dml_irm_pipe_ensembler$fit()
 
