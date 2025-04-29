@@ -1,25 +1,39 @@
-fdml <- function(Y, A, W, nfolds = 3){
-  ##create ensemble learners with 4 learners
-  graph_ensemble_regr = gunion(list(
-    po("learner", lrn("regr.cv_glmnet", s = "lambda.min")),
-    po("learner", lrn("regr.gam")),
-    po("learner", lrn("regr.xgboost")),
-    po("learner", lrn("regr.randomForest"))
-  )) %>>%
-    po("regravg", 4)
+define_leaner <- function(learners = c("rpart", "cv_glmnet", "gam"), 
+                          predict_type = "response",
+                          resamp.folds = 5){
+  # browser()
+  if(predict_type == "response"){
+    m_string <- paste0("regr.", learners)
+    lrn_avg <- LearnerRegrAvg$new(id = "avg")
+  }else if(predict_type == "prob"){
+    m_string <- paste0("classif.", learners)
+    lrn_avg <- LearnerClassifAvg$new(id = "avg")
+  }
+  lrn_avg$predict_type <- predict_type
+  pipe_learners <- vector(mode = "list", length = length(learners))
+  for(ii in 1:length(learners)){
+    m_lrn <- lrn(m_string[ii], predict_type = predict_type)
+    pipe_learners[[ii]] <- PipeOpLearnerCV$new(m_lrn, id = paste0("m", ii), 
+                                               param_vals = list(resampling.folds = resamp.folds))
+  }
+  m_l0 <- gunion(pipe_learners)
+  # Combine level 0 and "averager" learner
+  m_l1 <- m_l0 %>>%
+    PipeOpFeatureUnion$new(length(learners), id = "class1") %>>%
+    lrn_avg
+  # Turn into learner
+  lrn_final <- GraphLearner$new(m_l1)
+  ## define it as the learner to be used for the propensity score (m) for DoubleMLfit
+  ml_m <- lrn_final$clone()
+  return(ml_m)
+}
+
+fdml <- function(Y, A, W, nfolds = 3, resamp.folds = 5){
+  ensemble_pipe_regr <- define_leaner(learners = c("rpart", "cv_glmnet", "gam"), 
+                          predict_type = "response", resamp.folds = resamp.folds)
+  ensemble_pipe_classif <- define_leaner(learners = c("rpart", "cv_glmnet", "gam"), 
+                          predict_type = "prob", resamp.folds = resamp.folds)
   
-  # For classification (nuisance part ml_m)
-  graph_ensemble_classif = gunion(list(
-    po("learner", lrn("classif.cv_glmnet", s = "lambda.min")),
-    po("learner", lrn("classif.gam")),
-    po("learner", lrn("classif.xgboost")),
-    po("learner", lrn("classif.randomForest"))
-  )) %>>%
-    po("classifavg", 4)
-  
-  ##create new instance graph learner
-  ensemble_pipe_regr = as_learner(graph_ensemble_regr)
-  ensemble_pipe_classif = as_learner(graph_ensemble_classif)
   rdat <- cbind(Y = Y, A = A, W) %>% as.data.frame()
   dml_data <- double_ml_data_from_data_frame(rdat, y_col = "Y", 
                                              d_cols = "A", 
@@ -42,12 +56,8 @@ ftmle <- function(Y, A, W, nfolds = 3){
   tmle_out <- 
     tmle(Y = Y, A = A, W = W, 
          family = "gaussian", fluctuation = "logistic",
-         Q.SL.library = c("SL.glmnet", "SL.gam", "SL.xgboost", "SL.randomForest"),
-         g.SL.library = c("SL.glmnet", "SL.gam", "SL.xgboost", "SL.randomForest"),
-         # Q.SL.library = c("SL.glmnet"), 
-         # g.SL.library = c("SL.glmnet"), 
-         # V.Q = nfolds, V.g = nfolds, 
-         ## if prescreenW.g set to False, model 
+         Q.SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"),
+         g.SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"),
          prescreenW.g = T)
   return(list(est = data.frame(method = "tmle", 
                     est = tmle_out$estimate$ATT$psi, 
@@ -89,7 +99,7 @@ one_sim <- function(n = 150, n0 = 100,
   # library(mlr3extralearners, lib.loc = here::here("rlib"))
   # library(dplyr)
   
-  set.seed(123456 + seed)
+  set.seed(2025 + seed)
   adat <- gen_data(n = n, n0 = n0,
                    diff_var = diff_var, diff_val = diff_val,
                    y_form = y_form,
@@ -103,11 +113,23 @@ one_sim <- function(n = 150, n0 = 100,
   A <- adat$trt
   
   out_dml_list <- fdml(Y, A, W, nfolds = nfolds)
-  out_tmle_list <- ftmle(Y, A, W, nfolds = nfolds)
+  out_tmle_list <- tryCatch({
+    ftmle(Y, A, W, nfolds = nfolds)
+  }, 
+  error = function(cond){
+    return(list(est = data.frame(method = "tmle", 
+                                 est = NA, 
+                                 se = NA),
+                ps = NULL))
+  })
   ps_dml <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                    trt = A, ps = out_dml_list$ps) 
-  ps_tmle <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
-                    trt = A, ps = out_tmle_list$ps) 
+  if(is.null(out_tmle_list$ps)){
+    ps_tmle <- data.frame(ess = NA, smd = NA, ks = NA)
+  }else{
+    ps_tmle <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
+                      trt = A, ps = out_tmle_list$ps) 
+  }
   result <- rbind(out_dml_list$est, out_tmle_list$est) %>% cbind(rbind(ps_dml, ps_tmle))
   return(result %>% mutate(y_form = y_form, 
                            diff_var = paste0(diff_var, collapse = ","),

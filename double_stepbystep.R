@@ -1,14 +1,14 @@
- library(DoubleML)
- library(mlr3)
- library(mlr3learners)
- library(mlr3tuning)
- library(mlr3pipelines)
+library(DoubleML)
+library(mlr3)
+library(mlr3learners)
+library(mlr3tuning)
+library(mlr3pipelines)
 library(mlr3extralearners)
 library(data.table)
- library(dplyr)
- library(clintools)
- library(here)
- efPath <- "d:/external_control/simulation_external_control-main/src"
+library(dplyr)
+library(clintools)
+library(here)
+efPath <- "d:/external_control/simulation_external_control-main/src"
 source( file.path(efPath,"generate_X_dist.R"))
 source(file.path(efPath,"gen_data.R"))
 source(here("auxilFuns.R"))
@@ -23,27 +23,27 @@ lgr::get_logger("bbotk")$set_threshold("warn")
 nxd <- 30
 set.seed(13728)
 adat1 <- gen_data(n = 150, n0 = 100,
-                 diff_var = c("X2", "X3", "X4"), diff_val = c(1, 1, 1),
-                 y_form = "0.5*trt + (X1 == 'N') + X2*2 + 0.5*X3 + 0.6*X4 + X9",
-                 p = nxd,
-                 rho = 0.8)
- cvx1 <- c("X1Y","X2","X3","X4","X9")
+                  diff_var = c("X2", "X3", "X4"), diff_val = c(1, 1, 1),
+                  y_form = "0.5*trt + (X1 == 'N') + X2*2 + 0.5*X3 + 0.6*X4 + X9",
+                  p = nxd,
+                  rho = 0.8)
+cvx1 <- c("X1Y","X2","X3","X4","X9")
 
- cvn <- function(dx){  dx %>%  select(starts_with("X")) %>% colnames()}
- covars_base <- cvn(adat1)
- form <- as.formula(paste("Y ~ ",paste(covars_base, collapse="+")))
- rdat <- model.matrix(lm(form, data=adat1))
- rdat <- cbind(data.frame(Y=adat1$Y, trt=adat1$trt),as.data.frame(rdat[,-1]))
- new_covars <- cvn(rdat)
-  obj_dml_data =double_ml_data_from_data_frame(rdat,y_col="Y",
-                                               d_cols="trt", x_cols=new_covars)
+cvn <- function(dx){  dx %>%  select(starts_with("X")) %>% colnames()}
+covars_base <- cvn(adat1)
+form <- as.formula(paste("Y ~ ",paste(covars_base, collapse="+")))
+rdat <- model.matrix(lm(form, data=adat1))
+rdat <- cbind(data.frame(Y=adat1$Y, trt=adat1$trt),as.data.frame(rdat[,-1]))
+new_covars <- cvn(rdat)
+obj_dml_data =double_ml_data_from_data_frame(rdat,y_col="Y",
+                                             d_cols="trt", x_cols=new_covars)
 
 #### classification superlearner
 rprt.classif = lrn("classif.rpart", predict_type = "prob")
 glmn.classif = lrn("classif.cv_glmnet", predict_type = "prob")
 gam.classif =  lrn("classif.gam", predict_type = "prob")
 ##set resampling folds
- 
+
 # Define level 0
 level_0_classif=
   gunion(list(
@@ -93,14 +93,11 @@ level_1_regr <- level_0_regr%>>%
 level_1_regr$plot(html = FALSE)
 
 # Turn into learner
- lrn_regr= GraphLearner$new(level_1_regr)
+lrn_regr= GraphLearner$new(level_1_regr)
 ##define it as the learner to be used for the outcome model (g) for DoubleMLfit
 ml_g_r=lrn_regr$clone()
- 
+
 dml_irm_obj3 =DoubleMLIRM$new(obj_dml_data,ml_g_r,ml_m_c, n_folds=3, score="ATTE")
 
 set.seed(8215432)
- dml_irm_obj3$fit(store_predictions=TRUE, store_models=TRUE)
-
-
-
+dml_irm_obj3$fit(store_predictions=TRUE, store_models=TRUE)
