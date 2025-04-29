@@ -24,7 +24,7 @@ for(seed in 1:nrep){
                   y_form = "0.5*trt + (X1 == 'N') + X2*2 + 0.5*X3 + 0.6*X4 + X9",
                   p = 30,
                   rho = 0.8, 
-                  nfolds = 3, seed = 100)
+                  nfolds = 3, seed = seed)
 }
 
 
