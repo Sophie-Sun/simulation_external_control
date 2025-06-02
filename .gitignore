@@ -3,3 +3,7 @@
 .RData
 .Ruserdata
 rlib/*
+
+*.err
+*.out
+*.Rout

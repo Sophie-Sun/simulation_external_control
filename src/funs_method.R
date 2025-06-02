@@ -1,7 +1,6 @@
 define_leaner <- function(learners = c("rpart", "cv_glmnet", "gam"), 
                           predict_type = "response",
                           resamp.folds = 5){
-  # browser()
   if(predict_type == "response"){
     m_string <- paste0("regr.", learners)
     lrn_avg <- LearnerRegrAvg$new(id = "avg")
@@ -30,9 +29,9 @@ define_leaner <- function(learners = c("rpart", "cv_glmnet", "gam"),
 
 fdml <- function(Y, A, W, nfolds = 3, resamp.folds = 5){
   ensemble_pipe_regr <- define_leaner(learners = c("rpart", "cv_glmnet", "gam"), 
-                          predict_type = "response", resamp.folds = resamp.folds)
+                          predict_type = "response", resamp.folds = 2)
   ensemble_pipe_classif <- define_leaner(learners = c("rpart", "cv_glmnet", "gam"), 
-                          predict_type = "prob", resamp.folds = resamp.folds)
+                          predict_type = "prob", resamp.folds = 3)
   
   rdat <- cbind(Y = Y, A = A, W) %>% as.data.frame()
   dml_data <- double_ml_data_from_data_frame(rdat, y_col = "Y", 
@@ -44,7 +43,7 @@ fdml <- function(Y, A, W, nfolds = 3, resamp.folds = 5){
                            n_folds = nfolds, 
                            score = "ATTE")
   m_dml$fit(store_predictions = TRUE, store_models = TRUE)
-  
+  # browser()
   return(list(est = data.frame(method = "dml", est = m_dml$coef, se = m_dml$all_se),
               ps = m_dml$predictions$ml_m[, , 1]))
 }
@@ -75,14 +74,26 @@ smdEss <- function(X, trt, ps, weights) {
     weights <- 1.0*(trt == 1) + (trt == 0)*ps/(1 - ps)
   }
   adat <- cbind(X, trt = trt, weights = weights)
-  result <- cobalt::bal.tab(as.formula(paste0("trt ~", paste0(colnames(X), collapse = "+"))), 
+  result <- cobalt::bal.tab(as.formula(paste0("trt ~", paste0(colnames(X), 
+                                                              collapse = "+"))), 
                             stats = c("m", "ks"), data = adat,
                             s.d.denom = "treated",
                             weights = weights)
-  
+  ps_diff <- mean(ps[which(trt == 1)]) - mean(ps[which(trt == 0)])
+  s0 <- sd(ps[which(trt == 0)])
+  s1 <- sd(ps[which(trt == 1)])
+  n0 <- sum(trt == 0)
+  n1 <- sum(trt == 1)
+  sd_diff <- sqrt((s0^2*(n0 -1) + s1^2*(n1 - 1))/(n0 + n1 - 2))
   return(data.frame(ess = sum(result$Observations["Adjusted",]),
-              smd = mean(abs(result$Balance[, "Diff.Adj"])),
-              ks = mean(result$Balance[, "KS.Adj"])))
+              smd_m = mean(abs(result$Balance[, "Diff.Adj"])),
+              smd_max = max(abs(result$Balance[, "Diff.Adj"])),
+              smd_ps = abs(ps_diff/sd_diff),
+              ks_m = mean(result$Balance[, "KS.Adj"]),
+              ks_max = max(result$Balance[, "KS.Adj"]),
+              ### ks for propensity score
+              ks_ps = ks.test(ps[which(trt == 1)], 
+                              ps[which(trt == 0)])$statistic))
 }
 
 one_sim <- function(n = 150, n0 = 100,
@@ -91,15 +102,19 @@ one_sim <- function(n = 150, n0 = 100,
                     p = 30,
                     rho = 0.8, 
                     nfolds = 3, seed = 123456){
-  # library(DoubleML, lib.loc = here::here("rlib"))
-  # library(mlr3, lib.loc = here::here("rlib"))
-  # library(mlr3learners, lib.loc = here::here("rlib"))
-  # library(mlr3tuning, lib.loc = here::here("rlib"))
-  # library(mlr3pipelines, lib.loc = here::here("rlib"))
-  # library(mlr3extralearners, lib.loc = here::here("rlib"))
-  # library(dplyr)
+  rlib_path <- "/home/sunhud/Projects/simulation_external_control/rlib"
+  library(DoubleML, lib.loc = rlib_path)
+  library(mlr3, lib.loc = rlib_path)
+  library(mlr3learners, lib.loc = rlib_path)
+  library(mlr3tuning, lib.loc = rlib_path)
+  library(mlr3pipelines, lib.loc = rlib_path)
+  library(mlr3extralearners, lib.loc = rlib_path)
+  library(tmle, lib.loc = rlib_path)
   
-  set.seed(2025 + seed)
+  lgr::get_logger("mlr3")$set_threshold("warn")
+  lgr::get_logger("bbotk")$set_threshold("warn")
+  
+  set.seed(12345 + seed)
   adat <- gen_data(n = n, n0 = n0,
                    diff_var = diff_var, diff_val = diff_val,
                    y_form = y_form,
@@ -125,11 +140,15 @@ one_sim <- function(n = 150, n0 = 100,
   ps_dml <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                    trt = A, ps = out_dml_list$ps) 
   if(is.null(out_tmle_list$ps)){
-    ps_tmle <- data.frame(ess = NA, smd = NA, ks = NA)
+    ps_tmle <- data.frame(ess = NA, smd_m = NA, smd_max = NA, smd_ps = NA, 
+                          ks_m = NA, ks_max = NA, ks_ps = NA)
   }else{
     ps_tmle <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                       trt = A, ps = out_tmle_list$ps) 
   }
+  
+  ## in result part, also add the smd, ks for raw data 
+  ## add naive estimation, marginal difference, with CI from t distribution
   result <- rbind(out_dml_list$est, out_tmle_list$est) %>% cbind(rbind(ps_dml, ps_tmle))
   return(result %>% mutate(y_form = y_form, 
                            diff_var = paste0(diff_var, collapse = ","),
