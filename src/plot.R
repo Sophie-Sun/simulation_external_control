@@ -16,7 +16,7 @@ result <- result %>%
          bias = trt_effect - est) 
 
 ### bias of treatment effect
-result %>% ggplot(aes(factor(trt_effect), bias, color = method)) +
+result %>% ggplot(aes(factor(trt_effect), est, color = method)) +
   geom_boxplot() +
   facet_wrap(~ diff_val, 
              labeller = labeller(diff_val = c("0" = "imbalance: 0", 

@@ -6,6 +6,9 @@ library(mlr3pipelines, lib.loc = here::here("rlib"))
 library(mlr3extralearners, lib.loc = here::here("rlib"))
 library(dplyr)
 library(clustermq)
+library(CBPS)
+library(glmnet)
+
 
 # surpress messages from mlr3 package during fitting
 lgr::get_logger("mlr3")$set_threshold("warn")
@@ -21,11 +24,16 @@ for(seed in 1:nrep){
   out_sim[[seed]] <- one_sim(n = 150, n0 = 100,
                              diff_var = c("X3"),
                              diff_val = c(1),
-                             y_form = "2*trt + (X1 == 'N') + log(X2)*2 + 0.5*X3 + 0.6*X4 + X9",
+                             trt_eff = 2,
+                             prog = "(X1 == 'N') + log(X2)*2 + 0.5*X3 + 0.6*X4 + X9",
+                             prog_var = c("X1", "X2", "X3", "X4", "X9"),
                   p = 30,
                   rho = 0.8, 
-                  nfolds = 3, seed = seed)
+                  nfolds = 3, seed =  2)
 }
 
 out_sim
+
+
+
 

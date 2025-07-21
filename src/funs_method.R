@@ -57,13 +57,107 @@ ftmle <- function(Y, A, W, nfolds = 3){
          family = "gaussian", fluctuation = "logistic",
          Q.SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"),
          g.SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"),
-         prescreenW.g = T)
+         prescreenW.g = F, V.Q = 2, V.g = 3)
   return(list(est = data.frame(method = "tmle", 
                     est = tmle_out$estimate$ATT$psi, 
                     se = sqrt(tmle_out$estimate$ATT$var.psi)),
               ps = tmle_out$g$g1W))
          
 }
+
+
+Gestm_onetime <- function(data){
+  # browser()
+  id_0 <- which(data[, "A"] == 0)
+  id_1 <- which(data[, "A"] == 1)
+  X_0 <- data %>% dplyr::select(-A, -Y) %>% slice(id_0)
+  X_1 <- data %>% dplyr::select(-A, -Y) %>% slice(id_1)
+  Y_0 <- data[id_0, "Y"]
+  Y_1 <- data[id_1, "Y"]
+  m_0 <- cv.glmnet(as.matrix(X_0), Y_0, family = "gaussian")
+  Y_10 <- predict(m_0, newx = as.matrix(X_1), s = "lambda.1se")
+  return(mean(Y_1) - mean(Y_10))
+}
+
+bootm <- function(data, func, R = 100){
+  id_0 <- which(data[, "A"] == 0)
+  id_1 <- which(data[, "A"] == 1)
+  rboot <- rep(0, R)
+  for(ii in 1:R){
+    resamp_id <- c(sample(id_0, size = length(id_0), replace = T),
+                   sample(id_1, size = length(id_1), replace = T))
+    dat_new <- data %>% slice(resamp_id)
+    rboot[ii] <- do.call(func, list(data = dat_new))
+  }
+  result <- list(t0 = do.call(func, list(data = data)),
+                 t = rboot)
+  return(result)
+}
+
+Gestm <- function(Y, A, W){
+  adat <- cbind(Y, A, W) %>% as.data.frame()
+  out_boot <- bootm(adat, Gestm_onetime, R = 100)
+  return(list(est = data.frame(method = "G-model", 
+                               est = out_boot$t0, 
+                               se = sd(out_boot$t)),
+              ps = rep(0.5, length(Y))))
+  
+}
+
+psw_onetime_cbps <- function(data){
+  fit <- npCBPS(A ~ ., data = data %>% dplyr::select(-Y) %>% mutate(A = factor(A)),
+                ATT = 1)
+  weights <- fit$weights
+  return(coef(lm(Y ~ A, data = data, weights = weights))["A"])
+}
+
+psw_onetime_glmnet <- function(data){
+  X <- data %>% dplyr::select(-A, -Y)
+  fit <- cv.glmnet(as.matrix(X), data[, "A"], family = "binomial")
+  ps <- predict(fit, newx = as.matrix(X), s = "lambda.1se", type = "response")
+  ## weights for ATT
+  weights <- 1.0*(data[, "A"] == 1) + (data[, "A"] == 0)*ps/(1 - ps)
+  return(coef(lm(Y ~ A, data = data, weights = weights))["A"])
+}
+
+psw <- function(Y, A, W, method = c("cbps", "glmnet"), R = 100){
+  adat <- cbind(Y, A, W) %>% as.data.frame()
+  if(method == "cbps"){
+    out_boot <- bootm(adat, psw_onetime_cbps, R = R)
+    fit <- npCBPS(A ~ ., data = adat %>% dplyr::select(-Y) %>% mutate(A = factor(A)),
+                  ATT = 1)
+    weights <- fit$weights
+    method <- "psw_cbps"
+  }else{
+    out_boot <- bootm(adat, psw_onetime_glmnet , R = R)
+    X <- adat%>% dplyr::select(-A, -Y)
+    fit <- cv.glmnet(as.matrix(X), adat[, "A"], family = "binomial")
+    ps <- predict(fit, newx = as.matrix(X), s = "lambda.1se", type = "response")
+    ## weights for ATT
+    weights <- 1.0*(adat[, "A"] == 1) + (adat[, "A"] == 0)*ps/(1 - ps)
+    method <- "psw_glmnet"
+  }
+  
+  return(list(est = data.frame(method = method, 
+                               est = out_boot$t0, 
+                               se = sd(out_boot$t)),
+              weights = weights))
+  
+}
+
+foracle <- function(Y, A, W, prog_var){
+  rdat <- cbind(Y = Y, A = A, W) %>% as.data.frame()
+  forml <- paste("Y ~ ", paste(prog_var, collapse = "+"))
+  m0 <- lm(as.formula(forml), data = rdat %>% filter(A == 0))
+  adat1 <- rdat %>% dplyr::filter(A == 1)
+  ## predicted outcome for treated patient if they take placebo
+  Y0star <- predict(m0, newdata = adat1)
+  mn <- mean(rdat$Y[rdat$A == 1]) - mean(Y0star)
+  # browser()
+  return(list(est = data.frame(method = "oracle", est = mn, se = 0),
+              ps = rep(0.5, length(Y))))
+}
+
 
 #' Calculate Effective Sample Size and Standardized Mean Differences
 smdEss <- function(X, trt, ps, weights) {
@@ -79,26 +173,38 @@ smdEss <- function(X, trt, ps, weights) {
                             stats = c("m", "ks"), data = adat,
                             s.d.denom = "treated",
                             weights = weights)
-  ps_diff <- mean(ps[which(trt == 1)]) - mean(ps[which(trt == 0)])
-  s0 <- sd(ps[which(trt == 0)])
-  s1 <- sd(ps[which(trt == 1)])
   n0 <- sum(trt == 0)
   n1 <- sum(trt == 1)
-  sd_diff <- sqrt((s0^2*(n0 -1) + s1^2*(n1 - 1))/(n0 + n1 - 2))
+  if(missing(ps)){
+    ps_diff <- NA
+    sd_diff <- NA
+    smd_ps <- NA
+    ks_ps <- NA
+  }else{
+    ps_diff <- mean(ps[which(trt == 1)]) - mean(ps[which(trt == 0)])
+    s0 <- sd(ps[which(trt == 0)])
+    s1 <- sd(ps[which(trt == 1)])
+    sd_diff <- sqrt((s0^2*(n0 -1) + s1^2*(n1 - 1))/(n0 + n1 - 2))
+    smd_ps <- abs(ps_diff/sd_diff)
+    ks_ps <- ks.test(ps[which(trt == 1)], 
+                    ps[which(trt == 0)])$statistic
+  }
+  
   return(data.frame(ess = sum(result$Observations["Adjusted",]),
               smd_m = mean(abs(result$Balance[, "Diff.Adj"])),
               smd_max = max(abs(result$Balance[, "Diff.Adj"])),
-              smd_ps = abs(ps_diff/sd_diff),
+              smd_ps = smd_ps,
               ks_m = mean(result$Balance[, "KS.Adj"]),
               ks_max = max(result$Balance[, "KS.Adj"]),
               ### ks for propensity score
-              ks_ps = ks.test(ps[which(trt == 1)], 
-                              ps[which(trt == 0)])$statistic))
+              ks_ps = ks_ps))
 }
 
 one_sim <- function(n = 150, n0 = 100,
                     diff_var = c("X2", "X3", "X4"), diff_val = c(1, 1, 1),
-                    y_form = "0.5*trt + (X1 == 'N') + X2*2 + 0.5*X3 + 0.6*X4 + X9",
+                    trt_eff = 2,
+                    prog = "(X1 == 'N') + X2*2 + 0.5*X3",
+                    prog_var = c("X1", "X2", "X3"),
                     p = 30,
                     rho = 0.8, 
                     nfolds = 3, seed = 123456){
@@ -110,6 +216,8 @@ one_sim <- function(n = 150, n0 = 100,
   library(mlr3pipelines, lib.loc = rlib_path)
   library(mlr3extralearners, lib.loc = rlib_path)
   library(tmle, lib.loc = rlib_path)
+  library(CBPS)
+  library(glmnet)
   
   lgr::get_logger("mlr3")$set_threshold("warn")
   lgr::get_logger("bbotk")$set_threshold("warn")
@@ -117,19 +225,24 @@ one_sim <- function(n = 150, n0 = 100,
   set.seed(12345 + seed)
   adat <- gen_data(n = n, n0 = n0,
                    diff_var = diff_var, diff_val = diff_val,
-                   y_form = y_form,
+                   trt_eff = trt_eff,
+                   prog = prog,
+                   prog_var = prog_var,
                    p = p,
                    rho = rho)
+  # browser()
   xnames_raw <- adat %>% dplyr::select(starts_with("X")) %>% colnames()
   ## transform X into matrix from data.frame
   form <- as.formula(paste("Y ~ ", paste0(xnames_raw, collapse = "+")))
   W <- model.matrix(lm(form, data = adat))[, -1]
   Y <- adat$Y
   A <- adat$trt
+  X <- adat %>% dplyr::select(starts_with("X"))
   
   out_dml_list <- fdml(Y, A, W, nfolds = nfolds)
   out_tmle_list <- tryCatch({
-    ftmle(Y, A, W, nfolds = nfolds)
+    ftmle(Y, A, W = X, nfolds = nfolds)
+    # ftmle(Y, A, W, nfolds = nfolds)
   }, 
   error = function(cond){
     return(list(est = data.frame(method = "tmle", 
@@ -137,6 +250,10 @@ one_sim <- function(n = 150, n0 = 100,
                                  se = NA),
                 ps = NULL))
   })
+  out_oracle_list <- foracle(Y, A, W = adat %>% dplyr::select(starts_with("X")), prog_var)
+  out_gm_list <- Gestm(Y, A, W)
+  out_psc_list <- psw(Y, A, W, method = c("cbps"), R = 50)
+  out_psg_list <- psw(Y, A, W, method = c("glmnet"), R = 50)
   ps_dml <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                    trt = A, ps = out_dml_list$ps) 
   if(is.null(out_tmle_list$ps)){
@@ -146,11 +263,22 @@ one_sim <- function(n = 150, n0 = 100,
     ps_tmle <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                       trt = A, ps = out_tmle_list$ps) 
   }
+  ps_oracle <- data.frame(ess = NA, smd_m = NA, smd_max = NA, smd_ps = NA, 
+                        ks_m = NA, ks_max = NA, ks_ps = NA)
+  ps_gm <- data.frame(ess = NA, smd_m = NA, smd_max = NA, smd_ps = NA, 
+                      ks_m = NA, ks_max = NA, ks_ps = NA)
+  ps_psc <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
+                    trt = A, weights = out_psc_list$weights)
+  ps_psg <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
+                    trt = A, weights = out_psg_list$weights)
   
   ## in result part, also add the smd, ks for raw data 
   ## add naive estimation, marginal difference, with CI from t distribution
-  result <- rbind(out_dml_list$est, out_tmle_list$est) %>% cbind(rbind(ps_dml, ps_tmle))
-  return(result %>% mutate(y_form = y_form, 
+  result <- rbind(out_dml_list$est, out_tmle_list$est, out_oracle_list$est,
+                  out_gm_list$est, out_psc_list$est, out_psg_list$est) %>% 
+    cbind(rbind(ps_dml, ps_tmle, ps_oracle, ps_gm, ps_psc, ps_psg))
+  return(result %>% mutate(trt_eff = trt_eff,
+                           prog = prog,
                            diff_var = paste0(diff_var, collapse = ","),
                            diff_val = paste0(diff_val, collapse = ","),
                            seed = seed))
