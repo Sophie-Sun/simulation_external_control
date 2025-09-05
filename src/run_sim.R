@@ -23,15 +23,17 @@ out_sim <- vector("list", nrep)
 for(seed in 1:nrep){
   out_sim[[seed]] <- one_sim(n = 150, n0 = 100,
                              diff_var = c("X3"),
-                             diff_val = c(1),
+                             diff_val = c(0),
                              trt_eff = 2,
                              prog = "(X1 == 'N') + log(X2)*2 + 0.5*X3 + 0.6*X4 + X9",
                              prog_var = c("X1", "X2", "X3", "X4", "X9"),
                   p = 30,
                   rho = 0.8, 
-                  nfolds = 3, seed =  2)
+                  nfolds = 3, seed =  2,
+                  methods = c("dml", "tmle", "oracle", 
+                              "G-ext", "G-superlearner", "G-glmnet",
+                              "psw-cbps", "psw-glmnet", "psw-superlearner"))
 }
-
 out_sim
 
 
