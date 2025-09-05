@@ -4,13 +4,25 @@ library(ggplot2)
 
 here::i_am("src/plot_X2.R")
 
-result <- readRDS(here::here("data/result_20250721_logX2.rds")) %>% bind_rows()
+result <- readRDS(here::here("data/result_20250721_logX2.rds")) %>% 
+  bind_rows() 
+result_new <- lapply(readRDS(here::here("data/result_20250813_logX2.rds")),
+                     function(xx){
+                       if(class(xx) == "data.frame"){xx
+                       }else{
+                           NULL
+                      }
+                     }) %>% bind_rows()
+result <- result %>% rbind(result_new) %>% 
+  filter(method %in% c("dml", "tmle", "G-superlearner", "psw_glmnet", "oracle")) %>%
+  mutate(method = factor(method, levels = c("dml", "tmle", "G-superlearner", "psw_glmnet", "oracle")))
 table(result$diff_val)
 table(result$trt_eff)
+table(result$method)
 
 ## extract true treatment effect
 result <- result %>% 
-  mutate(bias = trt_eff - est) 
+  mutate(bias = est - trt_eff) 
 
 ### bias of treatment effect
 result %>% ggplot(aes(factor(trt_eff), bias, color = method)) +
@@ -19,9 +31,11 @@ result %>% ggplot(aes(factor(trt_eff), bias, color = method)) +
              labeller = labeller(diff_val = c("0" = "imbalance: 0", 
                                               "1" = "imbalance: 1",
                                               "2" = "imbalance: 2"))) + 
-  theme_bw() + ggtitle(paste0("prog=", result$prog[1])) +
+  theme_bw() + 
+  #ggtitle(paste0("prog=", result$prog[1])) +
   # geom_hline(yintercept = c(0, 2, 10), linetype = "dashed", alpha = 0.5) + 
   xlab("True treatment effect") 
+#+ ylim(c(-2.5, 2.5))
 
 ### compare se of each model
 result %>% ggplot(aes(factor(trt_eff), se, color = method)) +
@@ -30,9 +44,10 @@ result %>% ggplot(aes(factor(trt_eff), se, color = method)) +
              labeller = labeller(diff_val = c("0" = "imbalance: 0", 
                                               "1" = "imbalance: 1",
                                               "2" = "imbalance: 2"))) + 
-  theme_bw() + ggtitle(paste0("prog=", result$prog[1])) +
+  theme_bw() + #ggtitle(paste0("prog=", result$prog[1])) +
   # geom_hline(yintercept = c(0, 2, 10), linetype = "dashed", alpha = 0.5) + 
-  xlab("True treatment effect") 
+  xlab("True treatment effect") +ylab("Standard error of the estimation")
+#+ ylim(c(0, 0.1))
 
 
 ### bias mean and sd

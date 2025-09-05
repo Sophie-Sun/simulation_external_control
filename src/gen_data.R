@@ -4,7 +4,7 @@
 #' It allows for the creation of an imbalanced dataset and evaluates a formula string to compute the outcome variable.
 #'
 #' @param n Integer. The total number of observations to generate.
-#' @param n0 Integer. The number of observations in the first group (treated as control).
+#' @param n0 Integer. The number of observations in the external group.
 #' @param diff_var Character. The name of the variable to introduce imbalance. Default is `"X2"`.
 #' @param diff_val Numeric. The value to add to `diff_var` for the first `n0` observations. Default is `1`.
 #' @param trt_eff true treatment effect
@@ -33,6 +33,6 @@ gen_data <- function(n,
   X[1:n0, diff_var] <- X[1:n0, diff_var] + matrix(rep(diff_val, each = n0), nrow = n0)
   X_trt <- cbind(X, trt = trt)
   y_form <- paste0(trt_eff, "*trt + ", prog)
-  Y <- with(X_trt, eval(parse(text = y_form)))
+  Y <- with(X_trt, eval(parse(text = y_form))) + rnorm(n = nrow(X), mean = 0, sd = 1)
   return(data.frame(cbind(X, trt = trt, Y = Y)))
 }
