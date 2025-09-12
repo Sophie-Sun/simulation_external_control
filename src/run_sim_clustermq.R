@@ -18,7 +18,7 @@ source(here::here("src/funs_method.R"))
 #                               diff_val = c(0, 1),
 #                               trt_eff = c(0, 2),
 #                               stringsAsFactors = FALSE)
-params_changed <- expand.grid(seed = 1:500,
+params_changed <- expand.grid(seed = 1:1,
                               diff_val = c(0, 1, 2),
                               trt_eff = c(0, 2, 10),
                               stringsAsFactors = FALSE)
@@ -60,5 +60,5 @@ sim_out <- Q_rows(fun = one_sim,
                     psw = psw
                   ))
 
-saveRDS(sim_out, file = here::here("data/result_20250904_logX2.rds"))
+saveRDS(sim_out, file = here::here("data/result_20250904_logX2_tmp.rds"))
 
