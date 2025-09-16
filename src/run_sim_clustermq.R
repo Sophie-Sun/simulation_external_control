@@ -60,5 +60,5 @@ sim_out <- Q_rows(fun = one_sim,
                     psw = psw
                   ))
 
-saveRDS(sim_out, file = here::here("data/result_20250904_logX2.rds"))
+saveRDS(sim_out, file = here::here("data/result_20250915_logX2.rds"))
 
