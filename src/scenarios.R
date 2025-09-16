@@ -152,7 +152,7 @@ const = list(n = 150, n0 = 100, diff_var = "X3", p = 30, rho = 0.8,
              methods = c("dml", "tmle", "oracle", 
                          "G-ext", "G-superlearner", "G-glmnet",
                          "psw-cbps", "psw-glmnet", "psw-superlearner"))
-## result saved in "data/result_20250904_logX2.rds"
+## result saved in "data/result_20250915_logX2.rds"
 
 params_changed <- expand.grid(seed = 1:500,
                               diff_val = c(0, 1, 2),
@@ -165,4 +165,4 @@ const = list(n = 150, n0 = 100, diff_var = "X3", p = 30, rho = 0.8,
              methods = c("dml", "tmle", "oracle", 
                          "G-ext", "G-superlearner", "G-glmnet",
                          "psw-cbps", "psw-glmnet", "psw-superlearner"))
-## result saved in "data/result_20250904_X2.rds"
+## result saved in "data/result_20250915_X2.rds"
