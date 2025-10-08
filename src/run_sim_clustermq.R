@@ -23,6 +23,9 @@ params_changed <- expand.grid(seed = 1:500,
                               trt_eff = c(0, 2, 10),
                               stringsAsFactors = FALSE)
 
+# methods <- c("dml", "tmle", "oracle", 
+# "G-ext", "G-superlearner", "G-glmnet",
+# "psw-cbps", "psw-glmnet", "psw-superlearner", "aipw-superlearner")
 
 sim_out <- Q_rows(fun = one_sim,
                   df = params_changed,
@@ -30,9 +33,7 @@ sim_out <- Q_rows(fun = one_sim,
                                nfolds = 5,
                                prog = "(X1 == 'N') + log(X2)*2 + 0.5*X3 + 0.6*X4 + X9",
                                prog_var = c("X1", "X2", "X3", "X4", "X9"),
-                               methods = c("dml", "tmle", "oracle", 
-                                           "G-ext", "G-superlearner", "G-glmnet",
-                                           "psw-cbps", "psw-glmnet", "psw-superlearner")),
+                               methods = c("aipw-superlearner")),
                   seed = 2025,
                   fail_on_error = FALSE,
                   n_jobs = nrow(params_changed),
@@ -57,8 +58,10 @@ sim_out <- Q_rows(fun = one_sim,
                     psw_onetime_cbps = psw_onetime_cbps,
                     psw_onetime_glmnet = psw_onetime_glmnet,
                     psw_onetime_superlearner = psw_onetime_superlearner,
-                    psw = psw
+                    psw = psw,
+                    aipw = aipw,
+                    aipw_onetime_superlearner = aipw_onetime_superlearner
                   ))
 
-saveRDS(sim_out, file = here::here("data/result_20250915_logX2.rds"))
+saveRDS(sim_out, file = here::here("data/result_20251007_logX2_aipw.rds"))
 
