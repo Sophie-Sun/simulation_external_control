@@ -5,27 +5,39 @@ library(ggplot2)
 here::i_am("src/plot_X2.R")
 
 
-result <- lapply(readRDS(here::here("data/result_20250915_X2.rds")),
-                     function(xx){
-                       if(class(xx) == "data.frame"){xx
-                       }else{
-                           NULL
-                      }
-                     }) %>% bind_rows()
-result <- result %>% 
-  filter(method %in% c("dml", "tmle", "G-superlearner", "psw-superlearner", "oracle") &
+result_aipw <- lapply(readRDS(here::here("data/result_20251007_X2_aipw.rds")),
+                      function(xx){
+                        if(class(xx) == "data.frame"){xx
+                        }else{
+                          NULL
+                        }
+                      }) %>% bind_rows()
+
+result_rest <- lapply(readRDS(here::here("data/result_20250915_X2.rds")),
+                      function(xx){
+                        if(class(xx) == "data.frame"){xx
+                        }else{
+                          NULL
+                        }
+                      }) %>% bind_rows()
+
+methods_lev <- c("dml", "tmle", "aipw-superlearner", "G-superlearner", "psw-superlearner", "oracle")
+result <- result_aipw %>% rbind(result_rest %>% dplyr::select(-tval)) %>%
+  filter(method %in% methods_lev &
            diff_val %in% c(0, 1)) %>%
-  mutate(method = factor(method, levels = c("dml", "tmle", "G-superlearner", "psw-superlearner", "oracle")))
+  mutate(method = factor(method, levels = methods_lev))
 table(result$diff_val)
 table(result$trt_eff)
 table(result$method)
+
 
 ## extract true treatment effect
 result <- result %>% 
   mutate(bias = est - trt_eff) 
 
 ### bias of treatment effect
-result %>% ggplot(aes(factor(trt_eff), bias, color = method)) +
+
+p_bias <- result %>% ggplot(aes(factor(trt_eff), bias, color = method)) +
   geom_boxplot() +
   facet_wrap(~ diff_val, scales = "free",
              labeller = labeller(diff_val = c("0" = "imbalance: 0", 
@@ -36,9 +48,10 @@ result %>% ggplot(aes(factor(trt_eff), bias, color = method)) +
   # geom_hline(yintercept = c(0, 2, 10), linetype = "dashed", alpha = 0.5) + 
   xlab("True treatment effect") 
 #+ ylim(c(-2.5, 2.5))
+ggsave(filename = "reports/p1_bias.pdf", p_bias, width = 8, height = 4)
 
 ### compare se of each model
-result %>% ggplot(aes(factor(trt_eff), se, color = method)) +
+p_se <- result %>% ggplot(aes(factor(trt_eff), se, color = method)) +
   geom_boxplot() +
   facet_wrap(~ diff_val, scales = "free",
              labeller = labeller(diff_val = c("0" = "imbalance: 0", 
@@ -48,6 +61,7 @@ result %>% ggplot(aes(factor(trt_eff), se, color = method)) +
   # geom_hline(yintercept = c(0, 2, 10), linetype = "dashed", alpha = 0.5) + 
   xlab("True treatment effect") +ylab("Standard error of the estimation")
 #+ ylim(c(0, 0.1))
+ggsave(filename = "reports/p1_se.pdf", p_se, width = 8, height = 4)
 
 
 # ### bias mean and sd
