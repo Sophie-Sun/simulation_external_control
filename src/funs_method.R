@@ -129,6 +129,70 @@ Gestm <- function(Y, A, W, method){
   
 }
 
+### method of AIPW
+aipw <- function(Y, A, W, method = c("superlearner"), R = 100){
+  adat <- cbind(Y, A, W) %>% as.data.frame()
+  out_boot <- bootm(adat, "aipw_onetime_superlearner", R = R, method = method)
+  X <- adat %>% dplyr::select(-A, -Y)
+  Y <- adat$Y
+  A <- adat$A
+  index0 <- which(adat$A == 0)
+  fit_ps <- SuperLearner::SuperLearner(
+    Y = adat[, "A"],
+    X = X,
+    SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"), family = "binomial",
+    cvControl = list(V = 5),
+    verbose = F
+  )
+  ps <- predict(fit_ps, newdata = X, type = "response")$pred
+  fit_outcome <- SuperLearner::SuperLearner(
+    Y = adat[index0, "Y"],
+    X = adat[index0, ] %>% dplyr::select(-Y),
+    SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"), family = "gaussian",
+    cvControl = list(V = 5),
+    verbose = FALSE
+  )
+  Y_0  <- predict(fit_outcome, newdata = cbind(A = rep(0, nrow(X)), X))$pred
+  Y_1 <- predict(fit_outcome, newdata = cbind(A = rep(1, nrow(X)), X))$pred
+  Y_pred <- predict(fit_outcome, newdata = adat[index0, ] %>% dplyr::select(-Y))$pred
+  diff <- 1/sum(A)*sum(Y*A - (Y*(1 - A)*ps + Y_0*(A - ps))/(1 - ps))
+  ## weights for ATT
+  weights <- 1.0*(adat[, "A"] == 1) + (adat[, "A"] == 0)*ps/(1 - ps)
+  method <- "aipw-superlearner"
+  return(list(est = data.frame(method = method, 
+                               est = out_boot$t0, 
+                               se = sd(out_boot$t)),
+              ps = ps))
+}
+
+aipw_onetime_superlearner <- function(data, method = "superlearner"){
+  X <- data %>% dplyr::select(-A, -Y)
+  Y <- data$Y
+  A <- data$A
+  index0 <- which(data$A == 0)
+  fit_ps <- SuperLearner::SuperLearner(
+    Y = data[, "A"],
+    X = X,
+    SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"), family = "binomial",
+    cvControl = list(V = 5),
+    verbose = F
+  )
+  ps <- predict(fit_ps, newdata = X, type = "response")$pred
+  fit_outcome <- SuperLearner::SuperLearner(
+    Y = data[index0, "Y"],
+    X = data[index0, ] %>% dplyr::select(-Y),
+    SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"), family = "gaussian",
+    cvControl = list(V = 5),
+    verbose = FALSE
+  )
+  Y_0  <- predict(fit_outcome, newdata = cbind(A = rep(0, nrow(X)), X))$pred
+  Y_1 <- predict(fit_outcome, newdata = cbind(A = rep(1, nrow(X)), X))$pred
+  Y_pred <- predict(fit_outcome, newdata = data[index0, ] %>% dplyr::select(-Y))$pred
+  ### need to double check this
+  diff <- 1/sum(A)*sum(Y*A - (Y*(1 - A)*ps + Y_0*(A - ps))/(1 - ps))
+  return(diff)
+}
+
 psw_onetime_cbps <- function(data, method = "cbps"){
   fit <- npCBPS(A ~ ., data = data %>% dplyr::select(-Y) %>% mutate(A = factor(A)),
                 ATT = 1)
@@ -186,7 +250,7 @@ psw <- function(Y, A, W, method = c("cbps", "glmnet", "superlearner"), R = 100){
       X = X,
       SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"), family = "binomial",
       cvControl = list(V = 5),
-      verbose = T
+      verbose = F
     )
     ps <- predict(fit, newdata = X, type = "response")$pred
     ## weights for ATT
@@ -337,6 +401,11 @@ one_sim <- function(n = 150, n0 = 100,
       result_list[[ii]] <- psw(Y, A, W, method = method, R = 50)
       ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                               trt = A, weights = result_list[[ii]]$weights)
+    }else if(methods[ii] %in% c("aipw-superlearner")){
+      method <- strsplit(methods[ii], split = "-")[[1]][2]
+      result_list[[ii]] <- aipw(Y, A, W, method = method, R = 50)
+      ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
+                              trt = A, ps = result_list[[ii]]$ps)
     }
   }
   
@@ -347,5 +416,7 @@ one_sim <- function(n = 150, n0 = 100,
            diff_var = paste0(diff_var, collapse = ","),
            diff_val = paste0(diff_val, collapse = ","),
            seed = seed)
+  # saveRDS(result, file = paste0(rlib_path, "../data/", 
+  #                               sprintf("result_logX2_%d_%d_%d.rds", diff_val, trt_eff, seed)))
   return(result)
  }
