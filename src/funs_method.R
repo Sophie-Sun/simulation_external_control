@@ -11,7 +11,12 @@ define_leaner <- function(learners = c("rpart", "cv_glmnet", "gam"),
   lrn_avg$predict_type <- predict_type
   pipe_learners <- vector(mode = "list", length = length(learners))
   for(ii in 1:length(learners)){
-    m_lrn <- lrn(m_string[ii], predict_type = predict_type)
+    if (ii == 1 ){
+      m_lrn <- lrn(m_string[ii], predict_type = predict_type)
+    }
+    else {
+      m_lrn <- lrn(m_string[ii], predict_type = predict_type)
+    }
     pipe_learners[[ii]] <- PipeOpLearnerCV$new(m_lrn, id = paste0("m", ii), 
                                                param_vals = list(resampling.folds = resamp.folds))
   }
@@ -22,15 +27,26 @@ define_leaner <- function(learners = c("rpart", "cv_glmnet", "gam"),
     lrn_avg
   # Turn into learner
   lrn_final <- GraphLearner$new(m_l1)
+  
+  if (predict_type == "response"){
+    fallback = lrn("regr.featureless" )
+  }
+  if (predict_type == "prob"){
+    fallback = lrn("classif.featureless" , predict_type="prob")
+  }
+  
+  lrn_final$encapsulate("try", fallback = fallback)
+  ## default_fallback( lrn_final, lrn("glmnet", predict_type=predict_type))
+  
   ## define it as the learner to be used for the propensity score (m) for DoubleMLfit
   ml_m <- lrn_final$clone()
   return(ml_m)
 }
 
-fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5){
-  ensemble_pipe_regr <- define_leaner(learners = c("rpart", "cv_glmnet", "gam"), 
+fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5, learners = c("rpart", "cv_glmnet", "gam")){
+  ensemble_pipe_regr <- define_leaner(learners = learners, 
                           predict_type = "response", resamp.folds = resamp.folds1)
-  ensemble_pipe_classif <- define_leaner(learners = c("rpart", "cv_glmnet", "gam"), 
+  ensemble_pipe_classif <- define_leaner(learners = learners, 
                           predict_type = "prob", resamp.folds = resamp.folds2)
   
   rdat <- cbind(Y = Y, A = A, W) %>% as.data.frame()
@@ -46,28 +62,31 @@ fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5){
   # browser()
   return(list(est = data.frame(method = "dml", est = m_dml$coef, se = m_dml$all_se,
                                tval = m_dml$t_stat),
-              ps = m_dml$predictions$ml_m[, , 1]))
+              ps = m_dml$predictions$ml_m[, , 1],
+              n_method = length(learners)))
 }
 
 
-ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5){
+ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5, SL.learners = c("SL.glmnet", "SL.gam", "SL.rpart"), prescreen = T){
   # browser()
   ## feed into tmle model
   tmle_out <- 
     tmle(Y = Y, A = A, W = W, 
          family = "gaussian", fluctuation = "logistic",
-         Q.SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"),
-         g.SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"),
-         prescreenW.g = F, V.Q = nfolds1, V.g = nfolds2)
+         Q.SL.library = SL.learners,
+         g.SL.library = SL.learners,
+         prescreenW.g = prescreen, V.Q = nfolds1, V.g = nfolds2)
   return(list(est = data.frame(method = "tmle", 
                     est = tmle_out$estimate$ATT$psi, 
                     se = sqrt(tmle_out$estimate$ATT$var.psi)),
-              ps = tmle_out$g$g1W))
+              ps = tmle_out$g$g1W,
+         prescreen = prescreen,
+         n_method = length(SL.learners)))
          
 }
 
 
-Gestm_onetime <- function(data, method = c("ext", "superlearner", "glmnet")){
+Gestm_onetime <- function(data, method = c("ext", "superlearner", "glmnet"), SL.learners = c("SL.glmnet", "SL.gam", "SL.rpart")){
   # browser()
   id_0 <- which(data[, "A"] == 0)
   id_1 <- which(data[, "A"] == 1)
@@ -75,11 +94,11 @@ Gestm_onetime <- function(data, method = c("ext", "superlearner", "glmnet")){
   X_1 <- data %>% dplyr::select(-A, -Y) %>% slice(id_1)
   Y_0 <- data[id_0, "Y"]
   Y_1 <- data[id_1, "Y"]
-  if(method == "ext"){
+  if(method %in% c("ext", "glmnet")){
     m_0 <- cv.glmnet(as.matrix(X_0), Y_0, family = "gaussian")
     Y_10 <- predict(m_0, newx = as.matrix(X_1), s = "lambda.1se")
     m_diff <- mean(Y_1) - mean(Y_10)
-  }else if(method == "glmnet"){
+  }else if(method == "useall"){
     m_all <- cv.glmnet(as.matrix(data %>% dplyr::select(-Y)), data[, "Y"], 
                      family = "gaussian")
     Y_1_0 <- predict(m_all, newx = as.matrix(cbind(A = rep(0, length(Y_1)), X_1)),
@@ -88,22 +107,22 @@ Gestm_onetime <- function(data, method = c("ext", "superlearner", "glmnet")){
                      s = "lambda.1se")
     m_diff <- mean(Y_1_1) - mean(Y_1_0)
   }else if(method == "superlearner"){
-    m_all <- SuperLearner::SuperLearner(
-      Y = data[, "Y"],
-      X = data %>% dplyr::select(-Y),
-      SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"), family = "gaussian",
-      cvControl = list(V = 5),
+    m_0 <- SuperLearner::SuperLearner(
+      Y = Y_0,
+      X = X_0,
+      SL.library = SL.learners, family = "gaussian",
+      cvControl = list(V = 3),
       verbose = FALSE
     )
-    Y_1_0  <- predict(m_all, newdata = cbind(A = rep(0, length(Y_1)), X_1))$pred
-    Y_1_1 <- predict(m_all, newdata = cbind(A = rep(1, length(Y_1)), X_1))$pred
-    m_diff <- mean(Y_1_1) - mean(Y_1_0)
+    Y_1_0  <- predict(m_0, newdata = cbind(A = rep(0, length(Y_1)), X_1))$pred
+    # Y_1_1 <- predict(m_0, newdata = cbind(A = rep(1, length(Y_1)), X_1))$pred
+    m_diff <- mean(Y_1) - mean(Y_1_0)
   }
   
   return(m_diff)
 }
 
-bootm <- function(data, func, R = 100, method){
+bootm <- function(data, func, R = 100, method, SL.learners = c("SL.glmnet", "SL.gam", "SL.rpart")){
   id_0 <- which(data[, "A"] == 0)
   id_1 <- which(data[, "A"] == 1)
   rboot <- rep(0, R)
@@ -112,31 +131,103 @@ bootm <- function(data, func, R = 100, method){
     resamp_id <- c(sample(id_0, size = length(id_0), replace = T),
                    sample(id_1, size = length(id_1), replace = T))
     dat_new <- data %>% slice(resamp_id)
-    rboot[ii] <- do.call(func, list(data = dat_new, method = method))
+    #rboot[ii] <- do.call(func, list(data = dat_new, method = method))
+    rboot[ii] <- tryCatch({
+      do.call(func, list(data = dat_new, method = method, SL.learners = SL.learners))
+    }, error = function(e) {
+      NA  # Return NA if there's an error
+    })
+    
   }
-  result <- list(t0 = do.call(func, list(data = data, method = method)),
+  result <- list(t0 = do.call(func, list(data = data, method = method, SL.learners = SL.learners)),
                  t = rboot)
   return(result)
 }
 
-Gestm <- function(Y, A, W, method){
+Gestm <- function(Y, A, W, method, SL.learners = c("SL.glmnet", "SL.gam", "SL.rpart")){
   adat <- cbind(Y, A, W) %>% as.data.frame()
-  out_boot <- bootm(adat, "Gestm_onetime", R = 100, method = method)
+  out_boot <- bootm(adat, "Gestm_onetime", R = 100, method = method, SL.learners = SL.learners)
   return(list(est = data.frame(method = paste0("G-", method), 
                                est = out_boot$t0, 
                                se = sd(out_boot$t)),
-              ps = rep(0.5, length(Y))))
+              ps = rep(0.5, length(Y)),
+              n_method = length(SL.learners)))
   
 }
 
-psw_onetime_cbps <- function(data, method = "cbps"){
+### method of AIPW
+aipw <- function(Y, A, W, method = c("superlearner"), R = 100, SL.learners = c("SL.glmnet", "SL.gam", "SL.rpart")){
+  adat <- cbind(Y, A, W) %>% as.data.frame()
+  out_boot <- bootm(adat, "aipw_onetime_superlearner", R = R, method = method, SL.learners = SL.learners)
+  X <- adat %>% dplyr::select(-A, -Y)
+  Y <- adat$Y
+  A <- adat$A
+  index0 <- which(adat$A == 0)
+  fit_ps <- SuperLearner::SuperLearner(
+    Y = adat[, "A"],
+    X = X,
+    SL.library = SL.learners, family = "binomial",
+    cvControl = list(V = 5),
+    verbose = F
+  )
+  ps <- predict(fit_ps, newdata = X, type = "response")$pred
+  fit_outcome <- SuperLearner::SuperLearner(
+    Y = adat[index0, "Y"],
+    X = adat[index0, ] %>% dplyr::select(-Y),
+    SL.library = SL.learners, family = "gaussian",
+    cvControl = list(V = 5),
+    verbose = FALSE
+  )
+  Y_0  <- predict(fit_outcome, newdata = cbind(A = rep(0, nrow(X)), X))$pred
+  Y_1 <- predict(fit_outcome, newdata = cbind(A = rep(1, nrow(X)), X))$pred
+  Y_pred <- predict(fit_outcome, newdata = adat[index0, ] %>% dplyr::select(-Y))$pred
+  diff <- 1/sum(A)*sum(Y*A - (Y*(1 - A)*ps + Y_0*(A - ps))/(1 - ps))
+  ## weights for ATT
+  weights <- 1.0*(adat[, "A"] == 1) + (adat[, "A"] == 0)*ps/(1 - ps)
+  method <- "aipw-superlearner"
+  return(list(est = data.frame(method = method, 
+                               est = out_boot$t0, 
+                               se = sd(out_boot$t)),
+              ps = ps,
+              n_method = length(SL.learners)))
+}
+
+aipw_onetime_superlearner <- function(data, method = "superlearner", SL.learners = c("SL.glmnet", "SL.gam", "SL.rpart")){
+  X <- data %>% dplyr::select(-A, -Y)
+  Y <- data$Y
+  A <- data$A
+  index0 <- which(data$A == 0)
+  fit_ps <- SuperLearner::SuperLearner(
+    Y = data[, "A"],
+    X = X,
+    SL.library = SL.learners, family = "binomial",
+    cvControl = list(V = 5),
+    verbose = F
+  )
+  ps <- predict(fit_ps, newdata = X, type = "response")$pred
+  fit_outcome <- SuperLearner::SuperLearner(
+    Y = data[index0, "Y"],
+    X = data[index0, ] %>% dplyr::select(-Y),
+    SL.library = SL.learners, family = "gaussian",
+    cvControl = list(V = 5),
+    verbose = FALSE
+  )
+  Y_0  <- predict(fit_outcome, newdata = cbind(A = rep(0, nrow(X)), X))$pred
+  Y_1 <- predict(fit_outcome, newdata = cbind(A = rep(1, nrow(X)), X))$pred
+  Y_pred <- predict(fit_outcome, newdata = data[index0, ] %>% dplyr::select(-Y))$pred
+  ### need to double check this
+  diff <- 1/sum(A)*sum(Y*A - (Y*(1 - A)*ps + Y_0*(A - ps))/(1 - ps))
+  return(diff)
+}
+
+psw_onetime_cbps <- function(data, method = "cbps", ...){
   fit <- npCBPS(A ~ ., data = data %>% dplyr::select(-Y) %>% mutate(A = factor(A)),
                 ATT = 1)
   weights <- fit$weights
   return(coef(lm(Y ~ A, data = data, weights = weights))["A"])
 }
 
-psw_onetime_glmnet <- function(data, method = "glmnet"){
+psw_onetime_glmnet <- function(data, method = "glmnet", ...){
   X <- data %>% dplyr::select(-A, -Y)
   fit <- cv.glmnet(as.matrix(X), data[, "A"], family = "binomial")
   ps <- predict(fit, newx = as.matrix(X), s = "lambda.1se", type = "response")
@@ -145,12 +236,12 @@ psw_onetime_glmnet <- function(data, method = "glmnet"){
   return(coef(lm(Y ~ A, data = data, weights = weights))["A"])
 }
 
-psw_onetime_superlearner <- function(data, method = "superlearner"){
+psw_onetime_superlearner <- function(data, method = "superlearner", SL.learners = c("SL.glmnet", "SL.gam", "SL.rpart")){
   X <- data %>% dplyr::select(-Y, -A)
   fit <- SuperLearner::SuperLearner(
     Y = data[, "A"],
     X = X,
-    SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"), family = binomial(),
+    SL.library = SL.learners, family = binomial(),
     cvControl = list(V = 2),
     verbose = FALSE
   )
@@ -161,7 +252,7 @@ psw_onetime_superlearner <- function(data, method = "superlearner"){
   return(coef(lm(Y ~ A, data = data, weights = weights))["A"])
 }
 
-psw <- function(Y, A, W, method = c("cbps", "glmnet", "superlearner"), R = 100){
+psw <- function(Y, A, W, method = c("cbps", "glmnet", "superlearner"), R = 100, SL.learners = c("SL.glmnet", "SL.gam", "SL.rpart")){
   adat <- cbind(Y, A, W) %>% as.data.frame()
   if(method == "cbps"){
     out_boot <- bootm(adat, "psw_onetime_cbps", R = R, method = method)
@@ -179,14 +270,14 @@ psw <- function(Y, A, W, method = c("cbps", "glmnet", "superlearner"), R = 100){
     method <- "psw-glmnet"
   }else if(method == "superlearner"){
     # browser()
-    out_boot <- bootm(adat, "psw_onetime_superlearner", R = R, method = method)
+    out_boot <- bootm(adat, "psw_onetime_superlearner", R = R, method = method, SL.learners = SL.learners)
     X <- adat %>% dplyr::select(-A, -Y)
     fit <- SuperLearner::SuperLearner(
       Y = adat[, "A"],
       X = X,
-      SL.library = c("SL.glmnet", "SL.gam", "SL.rpart"), family = "binomial",
+      SL.library = SL.learners, family = "binomial",
       cvControl = list(V = 5),
-      verbose = T
+      verbose = F
     )
     ps <- predict(fit, newdata = X, type = "response")$pred
     ## weights for ATT
@@ -197,7 +288,8 @@ psw <- function(Y, A, W, method = c("cbps", "glmnet", "superlearner"), R = 100){
   return(list(est = data.frame(method = method, 
                                est = out_boot$t0, 
                                se = sd(out_boot$t)),
-              weights = weights))
+              weights = weights,
+              n_method = length(SL.learners)))
   
 }
 
@@ -264,9 +356,15 @@ one_sim <- function(n = 150, n0 = 100,
                     p = 30,
                     rho = 0.8, 
                     nfolds = 5, seed = 123456,
-                    methods = c("dml", "tmle", "oracle", 
-                                "G-ext", "G-superlearner", "G-glmnet",
-                                "psw-cbps", "psw-glmnet", "psw-superlearner")){
+                    ## methods = c("dml", "tmle", "oracle", 
+                    ## "G-ext", "G-superlearner", "G-glmnet",
+                    ## "psw-cbps", "psw-glmnet", "psw-superlearner")
+                    methods = c("dml-superlearner", "dml-glmnet",
+                                "tmle-superlearner", "tmle-glmnet", 
+                                "tmle-superlearner-prescreen", "tmle-glmnet-prescreen", 
+                                "oracle", 
+                                "G-superlearner", "G-glmnet",
+                                "psw-glmnet", "psw-superlearner")){
   rlib_path <- "/home/sunhud/Projects/simulation_external_control/rlib"
   library(DoubleML, lib.loc = rlib_path)
   library(mlr3, lib.loc = rlib_path)
@@ -302,13 +400,31 @@ one_sim <- function(n = 150, n0 = 100,
   result_list <- vector("list", length(methods))
   ps_list <- vector("list", length(methods))
   for(ii in 1:length(methods)){
-    if(methods[ii] == "dml"){
-      result_list[[ii]] <- fdml(Y, A, W, nfolds = nfolds, resamp.folds1 = 5,resamp.folds2 = 5)
+    if(methods[ii] %in% c("dml-superlearner", "dml-glmnet")){
+      if(methods[ii] == c("dml-superlearner")){
+        learners <- c("rpart", "cv_glmnet", "gam")
+      }else{
+        learners <- c("cv_glmnet")
+      }
+      result_list[[ii]] <- fdml(Y, A, W, nfolds = nfolds, resamp.folds1 = 5,resamp.folds2 = 5, learners = learners)
       ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                          trt = A, ps = result_list[[ii]]$ps) 
-    }else if(methods[ii] == "tmle"){
+    }else if(methods[ii] %in% c("tmle-superlearner", "tmle-glmnet", 
+                                "tmle-superlearner-prescreen", "tmle-glmnet-prescreen")){
+      tmle_str <-  strsplit(methods[ii], split = "-")[[1]]
+      if(length(tmle_str) == 2){
+        prescreen <- F
+      }else{
+        prescreen <- T
+      }
+      if(tmle_str[2] == "superlearner"){
+        SL.learners <- c("SL.glmnet", "SL.gam", "SL.rpart")
+      }else{
+        SL.learners <- c("SL.glmnet")
+      }
+      
       result_list[[ii]] <- tryCatch({
-        ftmle(Y, A, W = X, nfolds1 = 5, nfolds2 = 5)
+        ftmle(Y, A, W = X, nfolds1 = 5, nfolds2 = 5, SL.learners = SL.learners, prescreen = prescreen)
       }, 
       error = function(cond){
         return(list(est = data.frame(method = "tmle", 
@@ -333,10 +449,16 @@ one_sim <- function(n = 150, n0 = 100,
       ps_list[[ii]] <- data.frame(ess = NA, smd_m = NA, smd_max = NA, smd_ps = NA, 
                                   ks_m = NA, ks_max = NA, ks_ps = NA)
     }else if(methods[ii] %in% c("psw-cbps", "psw-glmnet", "psw-superlearner")){
+      SL.learners <- c("SL.glmnet", "SL.gam", "SL.rpart")
       method <- strsplit(methods[ii], split = "-")[[1]][2]
-      result_list[[ii]] <- psw(Y, A, W, method = method, R = 50)
+      result_list[[ii]] <- psw(Y, A, W, method = method, R = 50, SL.learners = SL.learners)
       ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                               trt = A, weights = result_list[[ii]]$weights)
+    }else if(methods[ii] %in% c("G-superlearner", "G-glmnet")){
+      method <- strsplit(methods[ii], split = "-")[[1]][2]
+      result_list[[ii]] <- aipw(Y, A, W, method = method, R = 50, SL.learners = SL.learners)
+      ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
+                              trt = A, ps = result_list[[ii]]$ps)
     }
   }
   
@@ -347,5 +469,8 @@ one_sim <- function(n = 150, n0 = 100,
            diff_var = paste0(diff_var, collapse = ","),
            diff_val = paste0(diff_val, collapse = ","),
            seed = seed)
+  result$method <- methods
+  # saveRDS(result, file = paste0(rlib_path, "../data/", 
+  #                               sprintf("result_logX2_%d_%d_%d.rds", diff_val, trt_eff, seed)))
   return(result)
  }

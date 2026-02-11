@@ -139,7 +139,7 @@ const = list(n = 150, n0 = 100, diff_var = "X3", p = 30, rho = 0.8,
 ## result saved in "data/result_20250813_X2.rds"
 
 #################################################
-### 09/04/2025, added psw-superlearner,
+### 09/15/2025, added psw-superlearner,
 ### changed all superlearner folds back to 5
 params_changed <- expand.grid(seed = 1:500,
                               diff_val = c(0, 1, 2),
@@ -152,7 +152,7 @@ const = list(n = 150, n0 = 100, diff_var = "X3", p = 30, rho = 0.8,
              methods = c("dml", "tmle", "oracle", 
                          "G-ext", "G-superlearner", "G-glmnet",
                          "psw-cbps", "psw-glmnet", "psw-superlearner"))
-## result saved in "data/result_20250904_logX2.rds"
+## result saved in "data/result_202509015_logX2.rds"
 
 params_changed <- expand.grid(seed = 1:500,
                               diff_val = c(0, 1, 2),
@@ -165,4 +165,30 @@ const = list(n = 150, n0 = 100, diff_var = "X3", p = 30, rho = 0.8,
              methods = c("dml", "tmle", "oracle", 
                          "G-ext", "G-superlearner", "G-glmnet",
                          "psw-cbps", "psw-glmnet", "psw-superlearner"))
-## result saved in "data/result_20250904_X2.rds"
+## result saved in "data/result_20250915_X2.rds"
+
+
+#################################################
+### 10/07/2025, added psw-superlearner,
+### added aipw simulation
+params_changed <- expand.grid(seed = 1:500,
+                              diff_val = c(0, 1, 2),
+                              trt_eff = c(0, 2, 10),
+                              stringsAsFactors = FALSE)
+const = list(n = 150, n0 = 100, diff_var = "X3", p = 30, rho = 0.8,
+             nfolds = 5,
+             prog = "(X1 == 'N') + log(X2)*2 + 0.5*X3 + 0.6*X4 + X9",
+             prog_var = c("X1", "X2", "X3", "X4", "X9"),
+             methods = c("aipw-superlearner"))
+## result saved in "data/result_20251007_logX2_aipw.rds"
+
+params_changed <- expand.grid(seed = 1:500,
+                              diff_val = c(0, 1, 2),
+                              trt_eff = c(0, 2, 10),
+                              stringsAsFactors = FALSE)
+const = list(n = 150, n0 = 100, diff_var = "X3", p = 30, rho = 0.8,
+             nfolds = 5,
+             prog = "(X1 == 'N') + X2*2 + 0.5*X3 + 0.6*X4 + X9",
+             prog_var = c("X1", "X2", "X3", "X4", "X9"),
+             methods = c("aipw-superlearner"))
+## result saved in "data/result_20251007_X2_aipw.rds"

@@ -30,9 +30,14 @@ for(seed in 1:nrep){
                   p = 30,
                   rho = 0.8, 
                   nfolds = 3, seed =  2,
-                  methods = c("dml", "tmle", "oracle", 
-                              "G-ext", "G-superlearner", "G-glmnet",
-                              "psw-cbps", "psw-glmnet", "psw-superlearner"))
+                  # c("dml-superlearner", "dml-glmnet",
+                  #   "tmle-superlearner", "tmle-glmnet", 
+                  #   "tmle-superlearner-prescreen", "tmle-glmnet-prescreen", 
+                  #   "oracle", 
+                  #   "G-superlearner", "G-glmnet",
+                  #   "psw-glmnet", "psw-superlearner"),
+                  c("tmle-superlearner", "tmle-glmnet", 
+                    "tmle-superlearner-prescreen", "tmle-glmnet-prescreen"))
 }
 out_sim
 
