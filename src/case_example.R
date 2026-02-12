@@ -12,7 +12,7 @@ source("src/funs_method.R")
 ### generate from pre-specified distribution
 ## this is a case with small overlap of propensity score < 50% for trt = 1, 
 ## since X2, X3, X4, X5 are highly correlated
-
+set.seed(2025)
 adat <- gen_data(n = 150, n0 = 100,
                  diff_var = c("X3"),
                  diff_val = c(1),
@@ -31,6 +31,20 @@ X <- adat %>% dplyr::select(starts_with("X"))
 Gestm(Y, A, W)
 psw(Y, A, W, method = c("cbps"), R = 2)
 psw(Y, A, W, method = c("glmnet"), R = 10)
+psw(Y, A, W, method = c("superlearner"), R = 2)
+
+aipw(Y, A, W, method = c("superlearner"), R = 2)
+
+one_sim(n = 150, n0 = 100, diff_var = c("X3"),
+        diff_val = c(1),
+        trt_eff = 2,
+        prog = "(X1 == 'N') + log(X2)*2 + 0.5*X3 + 0.6*X4 + X9",
+        prog_var = c("X1", "X2", "X3", "X4", "X9"),
+        p = 30,
+        rho = 0.8, 
+        nfolds = 5, seed = 123456,
+        methods = c("tmle-superlearner"))
+                    
 
 
 ## change X2 to X7 with overlap < 80%, good separate
