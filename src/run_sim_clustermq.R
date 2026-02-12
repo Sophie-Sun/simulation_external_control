@@ -18,7 +18,7 @@ source(here::here("src/funs_method.R"))
 #                               diff_val = c(0, 1),
 #                               trt_eff = c(0, 2),
 #                               stringsAsFactors = FALSE)
-params_changed <- expand.grid(seed = 1:500,
+params_changed <- expand.grid(seed = 1:100,
                               diff_val = c(0, 1, 2),
                               trt_eff = c(0, 2, 10),
                               stringsAsFactors = FALSE)
@@ -27,13 +27,20 @@ params_changed <- expand.grid(seed = 1:500,
 # "G-ext", "G-superlearner", "G-glmnet",
 # "psw-cbps", "psw-glmnet", "psw-superlearner", "aipw-superlearner")
 
+methods <- c("dml-superlearner", "dml-glmnet",
+             "tmle-superlearner", "tmle-glmnet",
+             "tmle-superlearner-prescreen", "tmle-glmnet-prescreen",
+             "oracle",
+             "G-superlearner", "G-glmnet",
+             "psw-glmnet", "psw-superlearner")
+
 sim_out <- Q_rows(fun = one_sim,
                   df = params_changed,
                   const = list(n = 150, n0 = 100, diff_var = "X3", p = 30, rho = 0.8,
                                nfolds = 5,
-                               prog = "(X1 == 'N') + log(X2)*2 + 0.5*X3 + 0.6*X4 + X9",
+                               prog = "(X1 == 'N') + X2*2 + 0.5*X3 + 0.6*X4 + X9",
                                prog_var = c("X1", "X2", "X3", "X4", "X9"),
-                               methods = c("aipw-superlearner")),
+                               methods = methods),
                   seed = 2025,
                   fail_on_error = FALSE,
                   n_jobs = nrow(params_changed),
@@ -63,5 +70,5 @@ sim_out <- Q_rows(fun = one_sim,
                     aipw_onetime_superlearner = aipw_onetime_superlearner
                   ))
 
-saveRDS(sim_out, file = here::here("data/result_20251007_logX2_aipw.rds"))
+saveRDS(sim_out, file = here::here("data/result_20260209_X2.rds"))
 
