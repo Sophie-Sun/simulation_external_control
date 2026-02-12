@@ -4,8 +4,16 @@ library(ggplot2)
 
 here::i_am("src/plot_X2.R")
 
+# 
+# result_aipw <- lapply(readRDS(here::here("data/result_20260209_X2.rds")),
+#                       function(xx){
+#                         if(class(xx) == "data.frame"){xx
+#                         }else{
+#                           NULL
+#                         }
+#                       }) %>% bind_rows()
 
-result_aipw <- lapply(readRDS(here::here("data/result_20251007_X2_aipw.rds")),
+result <- lapply(readRDS(here::here("data/result_20260209_logX2.rds")),
                       function(xx){
                         if(class(xx) == "data.frame"){xx
                         }else{
@@ -13,22 +21,26 @@ result_aipw <- lapply(readRDS(here::here("data/result_20251007_X2_aipw.rds")),
                         }
                       }) %>% bind_rows()
 
-result_rest <- lapply(readRDS(here::here("data/result_20250915_X2.rds")),
-                      function(xx){
-                        if(class(xx) == "data.frame"){xx
-                        }else{
-                          NULL
-                        }
-                      }) %>% bind_rows()
-
-methods_lev <- c("dml", "tmle", "aipw-superlearner", "G-superlearner", "psw-superlearner", "oracle")
-result <- result_aipw %>% rbind(result_rest %>% dplyr::select(-tval)) %>%
+methods_lev <- c("dml-superlearner", "dml-glmnet",
+             "tmle-superlearner", "tmle-glmnet",
+             "tmle-superlearner-prescreen", "tmle-glmnet-prescreen",
+             "oracle",
+             "G-superlearner", "G-glmnet",
+             "psw-glmnet", "psw-superlearner")
+result <- result %>% dplyr::select(-tval) %>%
   filter(method %in% methods_lev &
-           diff_val %in% c(0, 1)) %>%
+           diff_val %in% c(0, 1, 2)) %>%
   mutate(method = factor(method, levels = methods_lev))
 table(result$diff_val)
 table(result$trt_eff)
 table(result$method)
+
+### number of failed estimation
+result %>% group_by(method, diff_val, trt_eff) %>%
+  summarise(
+    n_est = sum(!is.na(est)),
+    .groups = "drop"
+  ) %>% filter(n_est < 100)
 
 
 ## extract true treatment effect
@@ -49,6 +61,50 @@ p_bias <- result %>% ggplot(aes(factor(trt_eff), bias, color = method)) +
   xlab("True treatment effect") 
 #+ ylim(c(-2.5, 2.5))
 ggsave(filename = "reports/p1_bias.pdf", p_bias, width = 8, height = 4)
+
+
+summary_bias <- result %>% 
+  filter(!method %in% c("tmle-superlearner", "tmle-glmnet", "tmle-glmnet-prescreen")) %>%
+  group_by(method, diff_val, trt_eff) %>%
+  summarise(
+    mean = mean(bias, na.rm = TRUE),
+    sd   = sd(bias, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+pd <- position_dodge(width = 0.6)
+ggplot(summary_bias, aes(x = factor(trt_eff), y = mean, color = method)) +
+  geom_point(size = 3, position = pd) +
+  geom_errorbar(aes(ymin = mean - sd, ymax = mean + sd),
+                width = 0.15, linewidth = 0.8, position = pd) +
+  facet_wrap(~ diff_val, scales = "free",
+             labeller = labeller(diff_val = c("0" = "imbalance: 0", 
+                                              "1" = "imbalance: 1",
+                                              "2" = "imbalance: 2"))) + 
+  labs(x = "True treatment effect", y = "Mean ± SD") +
+  theme_bw() + theme(legend.position = "bottom") 
+
+### coverage of truth, 95% CI include truth
+result %>% 
+  filter(!method %in% c("tmle-superlearner", "tmle-glmnet", "tmle-glmnet-prescreen", "oracle")) %>%
+  mutate(lower = est - 1.96*se,
+                  upper = est + 1.96*se,
+                  coverage = (trt_eff >= lower) & (trt_eff <= upper)) %>% 
+  group_by(method, diff_val, trt_eff) %>%
+  summarise(
+    pro_covergae = mean(coverage, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  ggplot(aes(x = trt_eff, y = pro_covergae, color = method)) +
+  geom_line() + geom_point() +
+  facet_wrap(~ diff_val, scales = "free",
+             labeller = labeller(diff_val = c("0" = "imbalance: 0", 
+                                              "1" = "imbalance: 1",
+                                              "2" = "imbalance: 2"))) + 
+  labs(x = "True treatment effect", y = "Coverage") +
+  theme_bw() + theme(legend.position = "bottom") 
+
+
 
 ### compare se of each model
 p_se <- result %>% ggplot(aes(factor(trt_eff), se, color = method)) +
