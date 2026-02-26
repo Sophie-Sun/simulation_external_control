@@ -78,22 +78,23 @@ summary_bias <- result %>%
   filter(!method %in% c("tmle-superlearner", "tmle-glmnet", "tmle-glmnet-prescreen")) %>%
   group_by(method, diff_val, trt_eff) %>%
   summarise(
-    mean = mean(bias, na.rm = TRUE),
-    sd   = sd(bias, na.rm = TRUE),
+    median = median(bias, na.rm = TRUE),
+    Q1 = quantile(bias, 0.25, na.rm = T),
+    Q3 = quantile(bias, 0.75, na.rm = T),
     .groups = "drop"
   )
 
 pd <- position_dodge(width = 0.6)
-p_bias <- ggplot(summary_bias, aes(x = factor(trt_eff), y = mean, color = method)) +
+p_bias <- ggplot(summary_bias, aes(x = factor(trt_eff), y = median, color = method)) +
   geom_point(size = 3, position = pd) +
-  geom_errorbar(aes(ymin = mean - sd, ymax = mean + sd),
+  geom_errorbar(aes(ymin = Q1, ymax = Q3),
                 width = 0.15, linewidth = 0.8, position = pd) +
   scale_color_manual(name="Method", values = methods_col) +
   facet_wrap(~ diff_val, scales = "free",
              labeller = labeller(diff_val = c("0" = "imbalance: 0", 
                                               "1" = "imbalance: 1",
                                               "2" = "imbalance: 2"))) + 
-  labs(x = "True treatment effect", y = "Mean ± SD") +
+  labs(x = "True treatment effect", y = "Median(IQR)") +
   theme_bw() + 
   theme(strip.text = element_text(size = rel(1.2)), legend.position = "bottom") +
   guides(colour=guide_legend(override.aes=list(linewidth=1)))
