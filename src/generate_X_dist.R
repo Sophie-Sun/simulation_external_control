@@ -1,8 +1,9 @@
 #' Generate covariates with a latent-factor correlation structure
 #'
-#' Generates a set of baseline covariates in which the first six observed
-#' variables are driven by one or more latent factors. Remaining covariates
-#' are generated independently from standard normal distributions.
+#' Generates a set of baseline covariates in which four observed variables
+#' are driven by each latent factor. With the default of three factors, the
+#' first 12 variables are latent-driven. Remaining covariates are generated
+#' independently from standard normal distributions.
 #'
 #' The first six variables have different marginal distributions:
 #' \itemize{
@@ -11,12 +12,14 @@
 #'   \item X3-X4: continuous normal
 #'   \item X5: binary
 #'   \item X6: four-level categorical
+#'   \item X7-X12: continuous normal
 #' }
 #'
-#' Dependence among X1-X6 is induced through latent Gaussian variables.
-#' Each observed variable loads on a single latent factor according to
-#' \code{factor_id}. For example, with \code{nlats = 2}, X1-X3 depend on
-#' the first latent factor and X4-X6 depend on the second latent factor.
+#' Dependence among the latent-driven covariates is induced through latent
+#' Gaussian variables. Each observed variable loads on a single latent factor
+#' according to \code{factor_id}, with four observed variables per factor.
+#' With the default \code{nlats = 3}, X1-X4 depend on the first factor, X5-X8
+#' on the second factor, and X9-X12 on the third factor.
 #'
 #' Population imbalance can be introduced in two ways:
 #'
@@ -33,10 +36,12 @@
 #' }
 #'
 #' @param n Total number of subjects.
-#' @param p Total number of observed baseline covariates. Must be at least 6.
-#' @param nlats Number of latent factors used to generate X1-X6.
-#' @param lambda Numeric vector of length 6 containing the factor loadings
-#'   for X1-X6. Each value must have absolute value less than 1.
+#' @param p Total number of observed baseline covariates. Must be at least
+#'   \code{4 * nlats}.
+#' @param nlats Number of latent factors. Each factor drives four covariates.
+#' @param lambda Numeric vector containing the factor loadings for the
+#'   latent-driven covariates. It is recycled to length \code{4 * nlats}.
+#'   Each value must have absolute value less than 1.
 #' @param lcor Pairwise correlation between latent factors. An equicorrelation
 #'   structure is used.
 #' @param trt Optional treatment/group indicator, where 0 denotes external
@@ -78,9 +83,11 @@
 #'
 #' The returned object also contains the following attributes:
 #' \itemize{
-#'   \item \code{"L"}: continuous latent manifestations underlying X1-X6.
+#'   \item \code{"L"}: continuous latent manifestations underlying the first
+#'   \code{4 * nlats} covariates.
 #'   \item \code{"latent_Z"}: generated latent-factor values.
-#'   \item \code{"factor_id"}: latent-factor assignment for X1-X6.
+#'   \item \code{"factor_id"}: latent-factor assignment for the latent-driven
+#'   covariates.
 #' }
 #'
 #' @examples
@@ -90,7 +97,7 @@
 #' X_xshift <- generate_X_dist(
 #'   n = 300,
 #'   p = 30,
-#'   nlats = 2,
+#'   nlats = 3,
 #'   trt = trt,
 #'   imbalance_type = "x_shift",
 #'   diff_var = "X3",
@@ -101,7 +108,7 @@
 #' X_latent <- generate_X_dist(
 #'   n = 300,
 #'   p = 30,
-#'   nlats = 2,
+#'   nlats = 3,
 #'   trt = trt,
 #'   imbalance_type = "latent_shift",
 #'   shift_latent = 1,
@@ -112,9 +119,8 @@
 generate_X_dist <- function(
     n,
     p = 30,
-    nlats = 2,
-    lambda = c(0.5, 0.6, 0.7,
-               0.5, 0.6, 0.7),
+    nlats = 3,
+    lambda = rep(c(0.5, 0.6, 0.7, 0.6), 3),
     lcor = 0.30,
     trt = NULL,
     imbalance_type = "none",
@@ -122,6 +128,23 @@ generate_X_dist <- function(
     shift_latent = 1,
     diff_val = 0
 ) {
+  if (length(nlats) != 1 || !is.finite(nlats) || nlats < 2 ||
+      nlats != as.integer(nlats)) {
+    stop("nlats must be a single integer of at least 2")
+  }
+  
+  n_latent_covariates <- 4 * nlats
+  
+  if (p < n_latent_covariates) {
+    stop("p must be at least 4 * nlats")
+  }
+  
+  if (length(lambda) == 0 || any(!is.finite(lambda)) ||
+      any(abs(lambda) >= 1)) {
+    stop("lambda values must be finite and have absolute value less than 1")
+  }
+  
+  lambda <- rep_len(lambda, n_latent_covariates)
   
   imbalance_type <- match.arg(
     imbalance_type,
@@ -156,17 +179,15 @@ generate_X_dist <- function(
   }
   
   ## assign observed variables to latent factors
-  factor_id <- ceiling(
-    seq_len(6) * nlats / 6
-  )
+  factor_id <- rep(seq_len(nlats), each = 4)
   
   L <- matrix(
     NA_real_,
     nrow = n,
-    ncol = 6
+    ncol = n_latent_covariates
   )
   
-  for (j in seq_len(6)) {
+  for (j in seq_len(n_latent_covariates)) {
     
     k <- factor_id[j]
     
@@ -217,11 +238,19 @@ generate_X_dist <- function(
     X6 = X6
   )
   
+  if (n_latent_covariates > 6) {
+    X_latent_continuous <- as.data.frame(
+      L[, 7:n_latent_covariates, drop = FALSE]
+    )
+    names(X_latent_continuous) <- paste0("X", 7:n_latent_covariates)
+    X <- cbind(X, X_latent_continuous)
+  }
+  
   ## remaining independent covariates
-  if (p > 6) {
+  if (p > n_latent_covariates) {
     
     X_ind <- replicate(
-      p - 6,
+      p - n_latent_covariates,
       stats::rnorm(n)
     )
     
@@ -229,7 +258,7 @@ generate_X_dist <- function(
     
     names(X_ind) <- paste0(
       "X",
-      7:p
+      (n_latent_covariates + 1):p
     )
     
     X <- cbind(X, X_ind)

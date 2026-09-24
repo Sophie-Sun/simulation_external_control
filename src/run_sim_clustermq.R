@@ -28,7 +28,7 @@ source(here::here("src/funs_method.R"))
 params_changed <- expand.grid(
   seed = 1:100,
   n1 = c(20, 40, 60, 100),   #c(20, 40, 60, 100)
-  diff_val = c(0, 0.75, 1.5),      #c(0, 0.75, 1.5)    # two imbalance levels; calibrate after diagnostics
+  diff_val = c(0, 0.25, 0.5),      # no / moderate / high latent imbalance
   trt_eff = c(0, 0.5, 1.0),    # null / medium / strong; (0, 0.3, 0.6) standardized effect
   stringsAsFactors = FALSE
 )
@@ -59,10 +59,10 @@ sim_out <- Q_rows(
     
     ## two prognostic scenrios, X2 terms contributes to ~ 30% total prognostic variance
     # # Linear / easier functional form
-    # prog_linear <- "(X1 == 'N') + 0.7*X2 + 0.5*X3 + 0.6*X4 + 0.5*X9"
+    # prog_linear <- "(X1 == 'N') + 0.8*X2 + 0.5*X3 + 0.6*X4 + 0.5*X9"
     # # Nonlinear / misspecified for a model using linear X2
-    # prog_log <- "(X1 == 'N') + 0.6*log(X2) + 0.5*X3 + 0.6*X4 + 0.5*X9"
-    prog = "(X1 == 'N') + 0.6*log(X2) + 0.5*X3 + 0.6*X4 + 0.5*X9",
+    # prog_log <- "(X1 == 'N') + 0.7*log(X2) + 0.5*X3 + 0.6*X4 + 0.5*X9"
+    prog = "(X1 == 'N') + 0.7*log(X2) + 0.5*X3 + 0.6*X4 + 0.5*X9",
     prog_var = c("X1", "log(X2)", "X3", "X4", "X9"),
     
     ## Heterogeneity is supported in gen_data/one_sim but not included

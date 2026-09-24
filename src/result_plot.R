@@ -1,21 +1,22 @@
 library(dplyr)
 library(ggplot2)
-library(tidyr)
+library(here)
+# library(tidyr)
 
-
+here::i_am("src/result_plot.R")
 # ============================================================
 # 1. READ AND COMBINE LINEAR + NONLINEAR RESULTS
 # ============================================================
 
 linear <- readRDS(
-  "~/Projects/simulation_external_control/data/result_latent_linear_0923.rds"
+  here::here("data/result_latent_linear_0923.rds")
 ) %>%
   bind_rows() %>%
   mutate(outcome_scenario = "Linear")
 
 
 nonlinear <- readRDS(
-  "~/Projects/simulation_external_control/data/result_latent_nonlinear_0923.rds"
+  here::here("data/result_latent_nonlinear_0923.rds")
 ) %>%
   bind_rows() %>%
   mutate(outcome_scenario = "Nonlinear")
@@ -332,6 +333,7 @@ p_rmse_linear <-
     result_summary,
     outcome_scenario == "Linear"
   )
+
 
 p_rmse_linear + ggtitle("RMSE linear")
 
