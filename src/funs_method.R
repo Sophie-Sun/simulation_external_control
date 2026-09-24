@@ -91,9 +91,11 @@ ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5,
   ## feed into tmle model
   tmle_out <- 
     tmle(Y = Y, A = A, W = W, 
-         family = "gaussian", fluctuation = "logistic",
+         family = "gaussian", 
+         fluctuation = "logistic",
          Q.SL.library = SL.learners,
-         g.SL.library = SL.learners,
+         ## more likely to fail when SL.ranger is involved, so removed it
+         g.SL.library = c("SL.glmnet", "SL.rpart"),  
          prescreenW.g = prescreen, V.Q = nfolds1, V.g = nfolds2, B = B)
   att <- tmle_out$estimate$ATT
   return(list(est = data.frame(method = "tmle", 
@@ -169,9 +171,9 @@ bootm <- function(data, func, R = 100, method, SL.learners = c("SL.glmnet", "SL.
   return(result)
 }
 
-Gestm <- function(Y, A, W, method, SL.learners = c("SL.glmnet", "SL.ranger", "SL.rpart")){
+Gestm <- function(Y, A, W, method, SL.learners = c("SL.glmnet", "SL.ranger", "SL.rpart"), R = 100){
   adat <- cbind(Y, A, W) %>% as.data.frame()
-  out_boot <- bootm(adat, "Gestm_onetime", R = 100, method = method, SL.learners = SL.learners)
+  out_boot <- bootm(adat, "Gestm_onetime", R = R, method = method, SL.learners = SL.learners)
   return(list(est = data.frame(method = paste0("G-", method), 
                                est = out_boot$t0, 
                                se = sd(out_boot$t, na.rm = T),
@@ -394,7 +396,7 @@ one_sim <- function(n1 = 50, control_ratio = 2,
                     hetero = FALSE,
                     hetero_var = "X3",
                     hetero_eff = 0.5,
-                    nfolds = 5, seed = 123456,
+                    nfolds = 5, seed = 123456, B = 100,
                     ## method = c("dml", "tmle", "oracle", 
                     ## "G-ext", "G-superlearner", "G-glmnet",
                     ## "psw-cbps", "psw-glmnet", "psw-superlearner")
@@ -477,12 +479,15 @@ one_sim <- function(n1 = 50, control_ratio = 2,
       }
       
       result_list[[ii]] <- tryCatch({
-        ftmle(Y, A, W = X, nfolds1 = 5, nfolds2 = 5, SL.learners = SL.learners, prescreen = prescreen)
+        ftmle(Y, A, W = X, nfolds1 = 5, nfolds2 = 5, SL.learners = SL.learners, prescreen = prescreen, B = B)
       }, 
       error = function(cond){
+        # print the error while running
+        message("TMLE error: ", conditionMessage(cond))
         return(list(est = data.frame(method = "tmle", 
                                      est = NA, 
-                                     se = NA),
+                                     se = NA,
+                                     error_msg = conditionMessage(cond)),
                     ps = NULL))
       })
       if(is.null(result_list[[ii]]$ps)){
@@ -498,23 +503,23 @@ one_sim <- function(n1 = 50, control_ratio = 2,
                                   ks_m = NA, ks_max = NA, ks_ps = NA)
     }else if(methods_full[ii] %in% c("G-ext", "G-superlearner", "G-glmnet")){
       method <- strsplit(methods_full[ii], split = "-")[[1]][2]
-      result_list[[ii]] <- Gestm(Y, A, W, method = method)
+      result_list[[ii]] <- Gestm(Y, A, W, method = method, R = B)
       ps_list[[ii]] <- data.frame(ess = NA, smd_m = NA, smd_max = NA, smd_ps = NA, 
                                   ks_m = NA, ks_max = NA, ks_ps = NA)
     }else if(methods_full[ii] %in% c("psw-cbps", "psw-glmnet", "psw-superlearner")){
       SL.learners <- c("SL.glmnet", "SL.ranger", "SL.rpart")
       method <- strsplit(methods_full[ii], split = "-")[[1]][2]
-      result_list[[ii]] <- psw(Y, A, W, method = method, R = 50, SL.learners = SL.learners)
+      result_list[[ii]] <- psw(Y, A, W, method = method, R = B, SL.learners = SL.learners)
       ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                               trt = A, weights = result_list[[ii]]$weights)
     }else if(methods_full[ii] %in% c("G-superlearner", "G-glmnet")){
       method <- strsplit(methods_full[ii], split = "-")[[1]][2]
-      result_list[[ii]] <- aipw(Y, A, W, method = method, R = 50, SL.learners = SL.learners)
+      result_list[[ii]] <- aipw(Y, A, W, method = method, R = B, SL.learners = SL.learners)
       ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                               trt = A, ps = result_list[[ii]]$ps)
     }else if(methods_full[ii] %in% c("aipw-superlearner")){
       method <- strsplit(methods_full[ii], split = "-")[[1]][2]
-      result_list[[ii]] <- aipw(Y, A, W, method = method, R = 50)
+      result_list[[ii]] <- aipw(Y, A, W, method = method, R = B)
       ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                               trt = A, ps = result_list[[ii]]$ps)
     }

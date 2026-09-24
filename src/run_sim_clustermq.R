@@ -29,7 +29,7 @@ params_changed <- expand.grid(
   seed = 1:100,
   n1 = c(20, 40, 60, 100),   #c(20, 40, 60, 100)
   diff_val = c(0, 0.75, 1.5),      #c(0, 0.75, 1.5)    # two imbalance levels; calibrate after diagnostics
-  trt_eff = c(0, 0.5, 1.0, 2.0),    # null / medium / strong; (0, 0.3, 0.6, 1.2) standardized effect
+  trt_eff = c(0, 0.5, 1.0),    # null / medium / strong; (0, 0.3, 0.6) standardized effect
   stringsAsFactors = FALSE
 )
 
@@ -63,7 +63,7 @@ sim_out <- Q_rows(
     # # Nonlinear / misspecified for a model using linear X2
     # prog_log <- "(X1 == 'N') + 0.6*log(X2) + 0.5*X3 + 0.6*X4 + 0.5*X9"
     prog = "(X1 == 'N') + 0.6*log(X2) + 0.5*X3 + 0.6*X4 + 0.5*X9",
-    prog_var = c("X1", "X2", "X3", "X4", "X9"),
+    prog_var = c("X1", "log(X2)", "X3", "X4", "X9"),
     
     ## Heterogeneity is supported in gen_data/one_sim but not included
     ## in the first full factorial run. Validate homogeneous results first.
@@ -103,4 +103,4 @@ sim_out <- Q_rows(
   )
 )
 
-saveRDS(sim_out, file = here::here("data/result_latent_nonlinear_0919.rds"))
+saveRDS(sim_out, file = here::here("data/result_latent_nonlinear_0923.rds"))
