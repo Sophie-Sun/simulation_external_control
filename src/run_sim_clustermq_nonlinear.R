@@ -12,7 +12,7 @@ library(clustermq)
 library(dplyr)
 library(SuperLearner)
 options(clustermq.scheduler = "lsf")
-here::i_am("src/run_sim_clustermq.R")
+here::i_am("src/run_sim_clustermq_nonlinear.R")
 
 lgr::get_logger("mlr3")$set_threshold("warn")
 lgr::get_logger("bbotk")$set_threshold("warn")
@@ -62,6 +62,7 @@ sim_out <- Q_rows(
     # prog_linear <- "(X1 == 'N') + 0.8*X2 + 0.5*X3 + 0.6*X4 + 0.5*X9"
     # # Nonlinear / misspecified for a model using linear X2
     # prog_log <- "(X1 == 'N') + 0.7*log(X2) + 0.5*X3 + 0.6*X4 + 0.5*X9"
+
     prog = "(X1 == 'N') + 0.7*log(X2) + 0.5*X3 + 0.6*X4 + 0.5*X9",
     prog_var = c("X1", "log(X2)", "X3", "X4", "X9"),
     
@@ -75,7 +76,7 @@ sim_out <- Q_rows(
   ),
   seed = 2025,
   fail_on_error = FALSE,
-  n_jobs = nrow(params_changed),
+  n_jobs = max(nrow(params_changed), 1000),
   template = list(
     walltime = 480,
     cores = 1,
@@ -103,4 +104,4 @@ sim_out <- Q_rows(
   )
 )
 
-saveRDS(sim_out, file = here::here("data/result_latent_nonlinear_0923.rds"))
+saveRDS(sim_out, file = here::here("data/result_latent_nonlinear_0930_1.rds"))
