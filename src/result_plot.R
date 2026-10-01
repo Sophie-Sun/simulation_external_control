@@ -9,14 +9,14 @@ here::i_am("src/result_plot.R")
 # ============================================================
 
 linear <- readRDS(
-  here::here("data/result_latent_linear_0923.rds")
+  here::here("data/result_latent_linear_0930_1.rds")
 ) %>%
   bind_rows() %>%
   mutate(outcome_scenario = "Linear")
 
 
 nonlinear <- readRDS(
-  here::here("data/result_latent_nonlinear_0923.rds")
+  here::here("data/result_latent_nonlinear_0930_1.rds")
 ) %>%
   bind_rows() %>%
   mutate(outcome_scenario = "Nonlinear")
@@ -39,8 +39,8 @@ result <- result %>%
     # Labels for latent-shift scenarios
     imbalance = case_when(
       diff_val == 0    ~ "Imbalance: None (0)",
-      diff_val == 0.75 ~ "Imbalance: Moderate (0.75)",
-      diff_val == 1.5  ~ "Imbalance: High (1.5)",
+      diff_val == 0.25 ~ "Imbalance: Moderate (0.25)",
+      diff_val == 0.5  ~ "Imbalance: High (0.5)",
       TRUE ~ as.character(diff_val)
     ),
     
@@ -48,8 +48,8 @@ result <- result %>%
       imbalance,
       levels = c(
         "Imbalance: None (0)",
-        "Imbalance: Moderate (0.75)",
-        "Imbalance: High (1.5)"
+        "Imbalance: Moderate (0.25)",
+        "Imbalance: High (0.5)"
       )
     ),
     
@@ -76,7 +76,7 @@ result <- result %>%
                                "G-superlearner",
                                "psw-superlearner", 
                                "oracle"),
-                    labels = c("TMLE", "DML", "AIPW", "G-est", "PSW", "Oracle"))
+                    labels = c("TMLE", "DML", "AIPW", "G-comp", "PSW", "Oracle"))
   )
 
 
