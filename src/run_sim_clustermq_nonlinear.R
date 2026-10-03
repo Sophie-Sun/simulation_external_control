@@ -26,7 +26,7 @@ source(here::here("src/funs_method.R"))
 ## I skip n1=80 initially, consistent with the HTML note that 80 and 100
 ## may not add much distinction. Add 80 back if desired.
 params_changed <- expand.grid(
-  seed = 101:300,
+  seed = 301:500,
   n1 = c(20, 40, 60, 100),   #c(20, 40, 60, 100)
   diff_val = c(0, 0.25, 0.5),      # no / moderate / high latent imbalance
   trt_eff = c(0, 0.5, 1.0),    # null / medium / strong; (0, 0.3, 0.6) standardized effect
@@ -104,4 +104,4 @@ sim_out <- Q_rows(
   )
 )
 
-saveRDS(sim_out, file = here::here("data/result_latent_nonlinear_0930_101.rds"))
+saveRDS(sim_out, file = here::here("data/result_latent_nonlinear_0930_301.rds"))
