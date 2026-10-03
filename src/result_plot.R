@@ -6,17 +6,29 @@ library(ggplot2)
 # 1. READ AND COMBINE LINEAR + NONLINEAR RESULTS
 # ============================================================
 
-linear <- readRDS(
-  file.path("data", "result_latent_linear_0930_1.rds")
-) %>%
-  bind_rows() %>%
+seed_starts <- c(1, 101, 301)
+
+read_results <- function(scenario) {
+  files <- file.path(
+    "data",
+    paste0("result_latent_", scenario, "_0930_", seed_starts, ".rds")
+  )
+  bind_rows(lapply(seq_along(files), function(i) {
+    res <- readRDS(files[i])
+    # Failed clustermq jobs come back as error objects rather than data frames
+    is_df <- vapply(res, is.data.frame, logical(1))
+    if (any(!is_df)) {
+      message(files[i], ": dropping ", sum(!is_df), " failed job(s)")
+    }
+    bind_rows(res[is_df]) %>%
+      mutate(seed_batch = seed_starts[i])
+  }))
+}
+
+linear <- read_results("linear") %>%
   mutate(outcome_scenario = "Linear")
 
-
-nonlinear <- readRDS(
-  file.path("data", "result_latent_nonlinear_0930_1.rds")
-) %>%
-  bind_rows() %>%
+nonlinear <- read_results("nonlinear") %>%
   mutate(outcome_scenario = "Nonlinear")
 
 
@@ -460,7 +472,7 @@ p_coverage <- ggplot(
   ) +
   
   coord_cartesian(
-    ylim = c(0.7, 1)
+    ylim = c(0.5, 1)
   ) +
   
   labs(
@@ -511,7 +523,8 @@ p_coverage_nonlinear + ggtitle("95% CI coverage: nonlinear outcome")
 
 type1_data <- result_summary %>%
   filter(
-    trt_eff == 0
+    trt_eff == 0,
+    method != "Oracle"
   )
 
 
@@ -548,7 +561,7 @@ p_type1 <- ggplot(
   ) +
   
   coord_cartesian(
-    ylim = c(0, 0.3)
+    ylim = c(0, 0.45)
   ) +
   
   labs(
@@ -896,8 +909,11 @@ percent_bias_nonlinear <- p_pct_bias %+% filter(
   outcome_scenario == "Nonlinear"
 )
 
-figure_dir <- file.path("..", "small_sample_external_control", "figures")
-dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
+output_dirs <- c(
+  file.path("..", "small_sample_external_control", "figures"),
+  "reports"
+)
+for (d in output_dirs) dir.create(d, recursive = TRUE, showWarnings = FALSE)
 
 figure_exports <- list(
   "simulation_rmse_linear.pdf" = p_rmse_linear + ggtitle("RMSE: linear outcome"),
@@ -918,18 +934,20 @@ figure_exports <- list(
   "simulation_failures_nonlinear.pdf" = p_failure_nonlinear + ggtitle("Failed fits: nonlinear outcome")
 )
 
-for (figure_name in names(figure_exports)) {
-  ggsave(
-    filename = file.path(figure_dir, figure_name),
-    plot = figure_exports[[figure_name]],
-    width = 12,
-    height = 8,
-    units = "in"
+for (d in output_dirs) {
+  for (figure_name in names(figure_exports)) {
+    ggsave(
+      filename = file.path(d, figure_name),
+      plot = figure_exports[[figure_name]],
+      width = 12,
+      height = 8,
+      units = "in"
+    )
+  }
+
+  write.csv(
+    supplement_table_display,
+    file.path(d, "simulation_summary.csv"),
+    row.names = FALSE
   )
 }
-
-write.csv(
-  supplement_table_display,
-  file.path(figure_dir, "simulation_summary.csv"),
-  row.names = FALSE
-)
