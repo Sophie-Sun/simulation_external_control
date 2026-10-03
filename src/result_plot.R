@@ -1,22 +1,20 @@
 library(dplyr)
 library(ggplot2)
-library(here)
 # library(tidyr)
 
-here::i_am("src/result_plot.R")
 # ============================================================
 # 1. READ AND COMBINE LINEAR + NONLINEAR RESULTS
 # ============================================================
 
 linear <- readRDS(
-  here::here("data/result_distributed_linear.rds")
+  file.path("data", "result_latent_linear_0930_1.rds")
 ) %>%
   bind_rows() %>%
   mutate(outcome_scenario = "Linear")
 
 
 nonlinear <- readRDS(
-  here::here("data/result_distributed_nonlinear.rds")
+  file.path("data", "result_latent_nonlinear_0930_1.rds")
 ) %>%
   bind_rows() %>%
   mutate(outcome_scenario = "Nonlinear")
@@ -77,7 +75,7 @@ result <- result %>%
                                "G-superlearner",
                                "psw-superlearner", 
                                "oracle"),
-                    labels = c("TMLE", "DML", "AIPW", "G-est", "PSW", "Oracle"))
+                    labels = c("TMLE", "DML", "AIPW", "G-comp", "PSW", "Oracle"))
   )
 
 
@@ -208,10 +206,8 @@ result_summary <- result %>%
     # --------------------------------------------
     
     coverage =
-      mean(
-        covered,
-        na.rm = TRUE
-      ),
+      if (first(as.character(method)) == "Oracle") NA_real_ else
+        mean(covered, na.rm = TRUE),
     
     
     # --------------------------------------------
@@ -220,7 +216,7 @@ result_summary <- result %>%
     # --------------------------------------------
     
     type1_error = if (
-      first(true_att) == 0
+      first(as.character(method)) != "Oracle" && first(true_att) == 0
     ) {
       
       mean(
@@ -483,10 +479,10 @@ p_coverage_linear <-
   p_coverage %+%
   filter(
     result_summary,
-    outcome_scenario == "Linear" & method != "oracle"
+    outcome_scenario == "Linear" & method != "Oracle"
   )
 
-p_coverage_linear + ggtitle("95% coverga linear")
+p_coverage_linear + ggtitle("95% CI coverage: linear outcome")
 
 
 # Nonlinear
@@ -494,10 +490,10 @@ p_coverage_nonlinear <-
   p_coverage %+%
   filter(
     result_summary,
-    outcome_scenario == "Nonlinear" & method != "oracle"
+    outcome_scenario == "Nonlinear" & method != "Oracle"
   )
 
-p_coverage_nonlinear + ggtitle("95% coverga nonlinear")
+p_coverage_nonlinear + ggtitle("95% CI coverage: nonlinear outcome")
 
 
 
@@ -574,7 +570,7 @@ p_type1_linear <-
     outcome_scenario == "Linear"
   )
 
-p_type1_linear + ggtitle("type I error linear")
+p_type1_linear + ggtitle("Type I error: linear outcome")
 
 
 # Nonlinear
@@ -585,7 +581,7 @@ p_type1_nonlinear <-
     outcome_scenario == "Nonlinear"
   )
 
-p_type1_nonlinear + ggtitle("type I error nonlinear")
+p_type1_nonlinear + ggtitle("Type I error: nonlinear outcome")
 
 
 
@@ -682,7 +678,45 @@ p_se_nonlinear + ggtitle("SE nonLinear")
 
 
 # ============================================================
-# 11. FIGURE 6: FAILURE / NON-CONVERGENCE RATE
+# 11. FIGURE 6: AVERAGE ESTIMATED STANDARD ERROR
+# ============================================================
+
+p_avg_se <- ggplot(
+  result_summary %>% filter(method != "Oracle"),
+  aes(
+    x = n1,
+    y = avg_se,
+    color = method,
+    group = method,
+    linetype = method
+  )
+) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.8) +
+  facet_grid(effect ~ imbalance) +
+  scale_x_continuous(breaks = c(20, 40, 60, 100)) +
+  labs(
+    x = "Number of treated subjects",
+    y = "Average estimated standard error",
+    color = "Method",
+    linetype = "Method"
+  ) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+
+p_avg_se_linear <- p_avg_se %+% filter(
+  result_summary,
+  outcome_scenario == "Linear" & method != "Oracle"
+)
+
+p_avg_se_nonlinear <- p_avg_se %+% filter(
+  result_summary,
+  outcome_scenario == "Nonlinear" & method != "Oracle"
+)
+
+
+# ============================================================
+# 12. FIGURE 7: FAILURE / NON-CONVERGENCE RATE
 # ============================================================
 #
 # Especially important for n = 20.
@@ -796,10 +830,6 @@ supplement_table <- result_summary %>%
   )
 
 
-# View the table
-View(supplement_table)
-
-
 # ============================================================
 # 13. OPTIONAL: ROUND FOR DISPLAY/EXPORT
 # ============================================================
@@ -826,15 +856,80 @@ supplement_table_display <- supplement_table %>%
   )
 
 
-View(supplement_table_display)
-
-
 # ============================================================
-# 14. OPTIONAL: SAVE SUMMARY RESULTS
+# 14. SAVE MANUSCRIPT FIGURES AND SUMMARY RESULTS
 # ============================================================
+
+percent_bias_data <- result_summary %>%
+  filter(!is.na(pct_bias))
+
+p_pct_bias <- ggplot(
+  percent_bias_data,
+  aes(
+    x = n1,
+    y = pct_bias,
+    color = method,
+    linetype = method,
+    group = method
+  )
+) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.8) +
+  facet_grid(effect ~ imbalance) +
+  scale_x_continuous(breaks = c(20, 40, 60, 100)) +
+  labs(
+    x = "Number of treated subjects",
+    y = "Percent bias (%)",
+    color = "Method",
+    linetype = "Method"
+  ) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+
+percent_bias_linear <- p_pct_bias %+% filter(
+  percent_bias_data,
+  outcome_scenario == "Linear"
+)
+percent_bias_nonlinear <- p_pct_bias %+% filter(
+  percent_bias_data,
+  outcome_scenario == "Nonlinear"
+)
+
+figure_dir <- file.path("..", "small_sample_external_control", "figures")
+dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
+
+figure_exports <- list(
+  "simulation_rmse_linear.pdf" = p_rmse_linear + ggtitle("RMSE: linear outcome"),
+  "simulation_rmse_nonlinear.pdf" = p_rmse_nonlinear + ggtitle("RMSE: nonlinear outcome"),
+  "simulation_bias_linear.pdf" = p_bias_linear + ggtitle("Mean bias: linear outcome"),
+  "simulation_bias_nonlinear.pdf" = p_bias_nonlinear + ggtitle("Mean bias: nonlinear outcome"),
+  "simulation_percent_bias_linear.pdf" = percent_bias_linear + ggtitle("Percent bias: linear outcome"),
+  "simulation_percent_bias_nonlinear.pdf" = percent_bias_nonlinear + ggtitle("Percent bias: nonlinear outcome"),
+  "simulation_coverage_linear.pdf" = p_coverage_linear + ggtitle("Coverage: linear outcome"),
+  "simulation_coverage_nonlinear.pdf" = p_coverage_nonlinear + ggtitle("Coverage: nonlinear outcome"),
+  "simulation_type1_linear.pdf" = p_type1_linear + ggtitle("Type I error: linear outcome"),
+  "simulation_type1_nonlinear.pdf" = p_type1_nonlinear + ggtitle("Type I error: nonlinear outcome"),
+  "simulation_se_linear.pdf" = p_se_linear + ggtitle("SE calibration: linear outcome"),
+  "simulation_se_nonlinear.pdf" = p_se_nonlinear + ggtitle("SE calibration: nonlinear outcome"),
+  "simulation_avg_se_linear.pdf" = p_avg_se_linear + ggtitle("Average SE: linear outcome"),
+  "simulation_avg_se_nonlinear.pdf" = p_avg_se_nonlinear + ggtitle("Average SE: nonlinear outcome"),
+  "simulation_failures_linear.pdf" = p_failure_linear + ggtitle("Failed fits: linear outcome"),
+  "simulation_failures_nonlinear.pdf" = p_failure_nonlinear + ggtitle("Failed fits: nonlinear outcome")
+)
+
+for (figure_name in names(figure_exports)) {
+  ggsave(
+    filename = file.path(figure_dir, figure_name),
+    plot = figure_exports[[figure_name]],
+    width = 12,
+    height = 8,
+    units = "in"
+  )
+}
 
 write.csv(
   supplement_table_display,
-  "~/Projects/simulation_external_control/data/reviewer_simulation_summary.csv",
+  file.path(figure_dir, "simulation_summary.csv"),
   row.names = FALSE
 )
