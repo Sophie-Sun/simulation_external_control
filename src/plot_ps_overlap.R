@@ -17,23 +17,19 @@ source(file.path("src", "generate_data.R"))
 
 n1_large <- 20000
 n0_large <- 2 * n1_large
-shift_grid <- c(0, 0.25, 0.5, 1.0, 1.5)
+shift_grid <- c(0, 0.5, 1.5)
 
 imbalance_label <- function(delta) {
   factor(
     case_when(
       delta == 0    ~ "Imbalance: None (0)",
-      delta == 0.25 ~ "Imbalance: Moderate (0.25)",
-      delta == 0.5  ~ "Imbalance: High (0.5)",
-      delta == 1    ~ "Imbalance: Severe (1.0)",
-      delta == 1.5  ~ "Imbalance: Very severe (1.5)"
+      delta == 0.5  ~ "Imbalance: Moderate (0.5)",
+      delta == 1.5  ~ "Imbalance: High (1.5)"
     ),
     levels = c(
       "Imbalance: None (0)",
-      "Imbalance: Moderate (0.25)",
-      "Imbalance: High (0.5)",
-      "Imbalance: Severe (1.0)",
-      "Imbalance: Very severe (1.5)"
+      "Imbalance: Moderate (0.5)",
+      "Imbalance: High (1.5)"
     )
   )
 }
@@ -115,11 +111,10 @@ p_overlap <- ggplot(
     x = "Propensity score",
     y = "Density",
     fill = NULL,
-    linetype = NULL,
-    title = "Propensity-score overlap between trial and external controls"
+    linetype = NULL
   ) +
-  theme_bw() +
-  theme(legend.position = "bottom")
+  theme_bw(base_size = 17) +
+  theme(legend.position = "bottom", strip.text = element_text(size = 15))
 
 output_dirs <- c(
   file.path("..", "small_sample_external_control", "figures"),
@@ -131,7 +126,7 @@ for (d in output_dirs) {
   ggsave(
     filename = file.path(d, "simulation_ps_overlap.pdf"),
     plot = p_overlap,
-    width = 15,
+    width = 12,
     height = 4.5,
     units = "in"
   )
