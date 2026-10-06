@@ -11,8 +11,18 @@ seed_starts <- c(1, 101, 301)
 read_results <- function(scenario) {
   files <- file.path(
     "data",
-    paste0("result_latent_", scenario, "_0930_", seed_starts, ".rds")
+    c(
+      paste0("result_latent_", scenario, "_0930_", seed_starts, ".rds"),
+      paste0("result_latent_", scenario, "_severe.rds")
+    )
   )
+  batch <- c(as.character(seed_starts), "severe")
+  if (!file.exists(files[length(files)])) {
+    message(files[length(files)], " not found; plotting without severe imbalance levels")
+  }
+  keep <- file.exists(files)
+  files <- files[keep]
+  batch <- batch[keep]
   bind_rows(lapply(seq_along(files), function(i) {
     res <- readRDS(files[i])
     # Failed clustermq jobs come back as error objects rather than data frames
@@ -21,7 +31,7 @@ read_results <- function(scenario) {
       message(files[i], ": dropping ", sum(!is_df), " failed job(s)")
     }
     bind_rows(res[is_df]) %>%
-      mutate(seed_batch = seed_starts[i])
+      mutate(seed_batch = batch[i])
   }))
 }
 
@@ -52,6 +62,8 @@ result <- result %>%
       diff_val == 0    ~ "Imbalance: None (0)",
       diff_val == 0.25 ~ "Imbalance: Moderate (0.25)",
       diff_val == 0.5  ~ "Imbalance: High (0.5)",
+      diff_val == 1    ~ "Imbalance: Severe (1.0)",
+      diff_val == 1.5  ~ "Imbalance: Very severe (1.5)",
       TRUE ~ as.character(diff_val)
     ),
     
@@ -60,7 +72,9 @@ result <- result %>%
       levels = c(
         "Imbalance: None (0)",
         "Imbalance: Moderate (0.25)",
-        "Imbalance: High (0.5)"
+        "Imbalance: High (0.5)",
+        "Imbalance: Severe (1.0)",
+        "Imbalance: Very severe (1.5)"
       )
     ),
     
@@ -471,8 +485,8 @@ p_coverage <- ggplot(
     breaks = c(20, 40, 60, 100)
   ) +
   
-  coord_cartesian(
-    ylim = c(0.5, 1)
+  expand_limits(
+    y = 1
   ) +
   
   labs(
@@ -553,15 +567,16 @@ p_type1 <- ggplot(
   ) +
   
   facet_wrap(
-    ~ imbalance
+    ~ imbalance,
+    nrow = 1
   ) +
   
   scale_x_continuous(
     breaks = c(20, 40, 60, 100)
   ) +
   
-  coord_cartesian(
-    ylim = c(0, 0.45)
+  expand_limits(
+    y = 0
   ) +
   
   labs(
@@ -939,7 +954,7 @@ for (d in output_dirs) {
     ggsave(
       filename = file.path(d, figure_name),
       plot = figure_exports[[figure_name]],
-      width = 12,
+      width = 15,
       height = 8,
       units = "in"
     )
