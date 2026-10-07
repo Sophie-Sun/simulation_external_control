@@ -13,13 +13,10 @@ source(here::here("src/generate_X_dist.R"))
 source(here::here("src/generate_data.R"))
 source(here::here("src/funs_method.R"))
 
-params_changed <- expand.grid(
-  seed = 1:100,
-  n1 = c(20, 40, 60, 100),
-  diff_val = c(0, 0.25, 0.5),
-  trt_eff = c(0, 0.5, 1.0),
-  stringsAsFactors = FALSE
-)
+seed_batches <- list(1:250, 251:500)
+n1_values <- c(20, 40, 60, 100)
+diff_values <- c(0, 0.5, 1.5)
+trt_effects <- c(0, 0.5, 1.0)
 
 methods_full <- c(
   "dml-superlearner",
@@ -82,7 +79,18 @@ nonlinear_prog <- sprintf(
   nonlinear_sum
 )
 
-run_distributed_scenario <- function(prog, output_file, job_name) {
+run_distributed_scenario <- function(prog, oracle_vars, scenario, seeds) {
+  params_changed <- expand.grid(
+    seed = seeds,
+    n1 = n1_values,
+    diff_val = diff_values,
+    trt_eff = trt_effects,
+    stringsAsFactors = FALSE
+  )
+  batch_start <- min(seeds)
+  output_file <- sprintf("result_distributed_%s_%d.rds", scenario, batch_start)
+  job_name <- sprintf("run_sim_distributed_%s_%d", scenario, batch_start)
+
   sim_out <- Q_rows(
     fun = one_sim,
     df = params_changed,
@@ -91,13 +99,13 @@ run_distributed_scenario <- function(prog, output_file, job_name) {
         control_ratio = 2,
         diff_var = "X3",
         prog = prog,
-        prog_var = signal_vars
+        prog_var = oracle_vars
       ),
       design_args
     ),
     seed = 2025,
     fail_on_error = FALSE,
-    n_jobs = nrow(params_changed),
+    n_jobs = max(nrow(params_changed), 1000),
     template = list(
       walltime = 480,
       cores = 1,
@@ -129,14 +137,18 @@ run_distributed_scenario <- function(prog, output_file, job_name) {
   invisible(sim_out)
 }
 
-run_distributed_scenario(
-  prog = linear_prog,
-  output_file = "result_distributed_linear.rds",
-  job_name = "run_sim_distributed_linear"
-)
+for (seeds in seed_batches) {
+  run_distributed_scenario(
+    prog = linear_prog,
+    oracle_vars = signal_vars,
+    scenario = "scenario1",
+    seeds = seeds
+  )
 
-run_distributed_scenario(
-  prog = nonlinear_prog,
-  output_file = "result_distributed_nonlinear.rds",
-  job_name = "run_sim_distributed_nonlinear"
-)
+  run_distributed_scenario(
+    prog = nonlinear_prog,
+    oracle_vars = paste0("sin(", signal_vars, ")"),
+    scenario = "scenario2",
+    seeds = seeds
+  )
+}
