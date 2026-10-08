@@ -97,6 +97,8 @@ ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5,
          Q.SL.library = SL.learners,
          ## more likely to fail when SL.ranger is involved, so removed it
          g.SL.library = c("SL.glmnet", "SL.rpart"),  
+         ### added TMLE truncation instead of using default
+         gbound = 1e-12, 
          prescreenW.g = prescreen, V.Q = nfolds1, V.g = nfolds2, B = B)
   att <- tmle_out$estimate$ATT
   return(list(est = data.frame(method = "tmle", 

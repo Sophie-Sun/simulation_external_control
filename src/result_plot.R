@@ -9,6 +9,17 @@ library(ggplot2)
 seed_starts <- c(1, 101, 301)
 
 read_results <- function(scenario) {
+  if(highimb){
+    files <- file.path(
+      "data",
+      paste0("result_latent_", scenario, "_highimb_0930_", seed_starts, ".rds")
+    )
+  }else{
+    files <- file.path(
+      "data",
+      paste0("result_latent_", scenario, "_0930_", seed_starts, ".rds")
+    )
+  }
   files <- file.path(
     "data",
     paste0("result_latent_", scenario, "_0930_", seed_starts, ".rds")
@@ -24,6 +35,9 @@ read_results <- function(scenario) {
       mutate(seed_batch = seed_starts[i])
   }))
 }
+
+linear_highimb <- readRDS("data/result_latent_linear_highimb_0930_251.rds") %>%
+  bind_rows()
 
 linear <- read_results("linear") %>%
   mutate(outcome_scenario = "Linear")
