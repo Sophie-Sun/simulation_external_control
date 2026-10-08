@@ -1,5 +1,27 @@
 
-define_leaner <- function(learners = c("rpart", "cv_glmnet", "ranger"), 
+## xgboost via xgb.train (stable across xgboost versions); keep hyperparameters in sync with define_leaner()
+SL.xgb <- function(Y, X, newX, family, obsWeights = rep(1, length(Y)),
+                   nrounds = 200, max_depth = 3, eta = 0.1, min_child_weight = 1, ...){
+  x <- model.matrix(~ . - 1, data = as.data.frame(X))
+  newx <- model.matrix(~ . - 1, data = as.data.frame(newX))[, colnames(x), drop = FALSE]
+  objective <- if(family$family == "binomial") "binary:logistic" else "reg:squarederror"
+  dtrain <- xgboost::xgb.DMatrix(x, label = Y, weight = obsWeights)
+  fit <- xgboost::xgb.train(params = list(objective = objective, max_depth = max_depth,
+                                          eta = eta, min_child_weight = min_child_weight,
+                                          nthread = 1),
+                            data = dtrain, nrounds = nrounds, verbose = 0)
+  pred <- predict(fit, xgboost::xgb.DMatrix(newx))
+  out_fit <- list(object = fit, names = colnames(x))
+  class(out_fit) <- "SL.xgb"
+  return(list(pred = pred, fit = out_fit))
+}
+
+predict.SL.xgb <- function(object, newdata, family, ...){
+  newx <- model.matrix(~ . - 1, data = as.data.frame(newdata))[, object$names, drop = FALSE]
+  predict(object$object, xgboost::xgb.DMatrix(newx))
+}
+
+define_leaner <- function(learners = c("rpart", "cv_glmnet", "xgboost"), 
                           predict_type = "response",
                           resamp.folds = 5){
   if(predict_type == "response"){
@@ -12,10 +34,11 @@ define_leaner <- function(learners = c("rpart", "cv_glmnet", "ranger"),
   lrn_avg$predict_type <- predict_type
   pipe_learners <- vector(mode = "list", length = length(learners))
   for(ii in 1:length(learners)){
-    if (ii == 1 ){
-      m_lrn <- lrn(m_string[ii], predict_type = predict_type)
-    }
-    else {
+    if(learners[ii] == "xgboost"){
+      m_lrn <- lrn(m_string[ii], predict_type = predict_type,
+                   nrounds = 200, max_depth = 3, eta = 0.1,
+                   min_child_weight = 1, nthread = 1, verbose = 0)
+    }else{
       m_lrn <- lrn(m_string[ii], predict_type = predict_type)
     }
     pipe_learners[[ii]] <- PipeOpLearnerCV$new(m_lrn, id = paste0("m", ii), 
@@ -45,7 +68,7 @@ define_leaner <- function(learners = c("rpart", "cv_glmnet", "ranger"),
 }
 
 fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5, 
-                 learners = c("rpart", "cv_glmnet", "ranger"),
+                 learners = c("rpart", "cv_glmnet", "xgboost"),
                  B = 100,
                  boot_method = "normal"){
   ensemble_pipe_regr <- define_leaner(learners = learners, 
@@ -86,7 +109,7 @@ fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5,
 
 
 ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5, 
-                  SL.learners = c("SL.glmnet", "SL.ranger", "SL.rpart"), 
+                  SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart"), 
                   prescreen = T, B = 100){
   # browser()
   ## feed into tmle model
@@ -95,8 +118,7 @@ ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5,
          family = "gaussian", 
          fluctuation = "logistic",
          Q.SL.library = SL.learners,
-         ## more likely to fail when SL.ranger is involved, so removed it
-         g.SL.library = c("SL.glmnet", "SL.rpart"),  
+         g.SL.library = SL.learners,  
          ### added TMLE truncation instead of using default
          gbound = 1e-12, 
          prescreenW.g = prescreen, V.Q = nfolds1, V.g = nfolds2, B = B)
@@ -116,7 +138,7 @@ ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5,
 }
 
 
-Gestm_onetime <- function(data, method = c("ext", "superlearner", "glmnet"), SL.learners = c("SL.glmnet", "SL.ranger", "SL.rpart")){
+Gestm_onetime <- function(data, method = c("ext", "superlearner", "glmnet"), SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart")){
   # browser()
   id_0 <- which(data[, "A"] == 0)
   id_1 <- which(data[, "A"] == 1)
@@ -152,7 +174,7 @@ Gestm_onetime <- function(data, method = c("ext", "superlearner", "glmnet"), SL.
   return(m_diff)
 }
 
-bootm <- function(data, func, R = 100, method, SL.learners = c("SL.glmnet", "SL.ranger", "SL.rpart")){
+bootm <- function(data, func, R = 100, method, SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart")){
   id_0 <- which(data[, "A"] == 0)
   id_1 <- which(data[, "A"] == 1)
   rboot <- rep(0, R)
@@ -174,7 +196,7 @@ bootm <- function(data, func, R = 100, method, SL.learners = c("SL.glmnet", "SL.
   return(result)
 }
 
-Gestm <- function(Y, A, W, method, SL.learners = c("SL.glmnet", "SL.ranger", "SL.rpart"), R = 100){
+Gestm <- function(Y, A, W, method, SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart"), R = 100){
   adat <- cbind(Y, A, W) %>% as.data.frame()
   out_boot <- bootm(adat, "Gestm_onetime", R = R, method = method, SL.learners = SL.learners)
   return(list(est = data.frame(method = paste0("G-", method), 
@@ -188,7 +210,7 @@ Gestm <- function(Y, A, W, method, SL.learners = c("SL.glmnet", "SL.ranger", "SL
 }
 
 ### method of AIPW
-aipw <- function(Y, A, W, method = c("superlearner"), R = 100, SL.learners = c("SL.glmnet", "SL.ranger", "SL.rpart")){
+aipw <- function(Y, A, W, method = c("superlearner"), R = 100, SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart")){
   adat <- cbind(Y, A, W) %>% as.data.frame()
   # browser()
   out_boot <- bootm(adat, "aipw_onetime_superlearner", R = R, method = method, SL.learners = SL.learners)
@@ -227,7 +249,7 @@ aipw <- function(Y, A, W, method = c("superlearner"), R = 100, SL.learners = c("
               n_method = length(SL.learners)))
 }
 
-aipw_onetime_superlearner <- function(data, method = "superlearner", SL.learners = c("SL.glmnet", "SL.ranger", "SL.rpart")){
+aipw_onetime_superlearner <- function(data, method = "superlearner", SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart")){
   X <- data %>% dplyr::select(-A, -Y)
   Y <- data$Y
   A <- data$A
@@ -271,7 +293,7 @@ psw_onetime_glmnet <- function(data, method = "glmnet", ...){
   return(coef(lm(Y ~ A, data = data, weights = weights))["A"])
 }
 
-psw_onetime_superlearner <- function(data, method = "superlearner", SL.learners = c("SL.glmnet", "SL.ranger", "SL.rpart")){
+psw_onetime_superlearner <- function(data, method = "superlearner", SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart")){
   X <- data %>% dplyr::select(-Y, -A)
   fit <- SuperLearner::SuperLearner(
     Y = data[, "A"],
@@ -287,7 +309,7 @@ psw_onetime_superlearner <- function(data, method = "superlearner", SL.learners 
   return(coef(lm(Y ~ A, data = data, weights = weights))["A"])
 }
 
-psw <- function(Y, A, W, method = c("cbps", "glmnet", "superlearner"), R = 100, SL.learners = c("SL.glmnet", "SL.ranger", "SL.rpart")){
+psw <- function(Y, A, W, method = c("cbps", "glmnet", "superlearner"), R = 100, SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart")){
   adat <- cbind(Y, A, W) %>% as.data.frame()
   if(method == "cbps"){
     out_boot <- bootm(adat, "psw_onetime_cbps", R = R, method = method)
@@ -459,7 +481,7 @@ one_sim <- function(n1 = 50, control_ratio = 2,
     # browser()
     if(methods_full[ii] %in% c("dml-superlearner", "dml-glmnet")){
       if(methods_full[ii] == c("dml-superlearner")){
-        learners <- c("rpart", "cv_glmnet", "ranger")
+        learners <- c("rpart", "cv_glmnet", "xgboost")
       }else{
         learners <- c("cv_glmnet")
       }
@@ -476,7 +498,7 @@ one_sim <- function(n1 = 50, control_ratio = 2,
         prescreen <- T
       }
       if(tmle_str[2] == "superlearner"){
-        SL.learners <- c("SL.glmnet", "SL.ranger", "SL.rpart")
+        SL.learners <- c("SL.glmnet", "SL.xgb", "SL.rpart")
       }else{
         SL.learners <- c("SL.glmnet")
       }
@@ -510,7 +532,7 @@ one_sim <- function(n1 = 50, control_ratio = 2,
       ps_list[[ii]] <- data.frame(ess = NA, smd_m = NA, smd_max = NA, smd_ps = NA, 
                                   ks_m = NA, ks_max = NA, ks_ps = NA)
     }else if(methods_full[ii] %in% c("psw-cbps", "psw-glmnet", "psw-superlearner")){
-      SL.learners <- c("SL.glmnet", "SL.ranger", "SL.rpart")
+      SL.learners <- c("SL.glmnet", "SL.xgb", "SL.rpart")
       method <- strsplit(methods_full[ii], split = "-")[[1]][2]
       result_list[[ii]] <- psw(Y, A, W, method = method, R = B, SL.learners = SL.learners)
       ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
