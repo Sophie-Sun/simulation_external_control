@@ -105,3 +105,8 @@ sim_out <- Q_rows(
 )
 
 saveRDS(sim_out, file = here::here("data/result_latent_linear_highimb_0930_251.rds"))
+
+
+
+
+

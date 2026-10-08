@@ -2,11 +2,27 @@ library(dplyr)
 library(ggplot2)
 # library(tidyr)
 
+method_colors <- c(
+  "TMLE" = "#0072B2", "DML" = "#D55E00", "AIPW" = "#009E73",
+  "G-comp" = "#CC79A7", "PSW" = "#E69F00", "Oracle" = "#000000"
+)
+method_linetypes <- c(
+  "TMLE" = "solid", "DML" = "dashed", "AIPW" = "dotted",
+  "G-comp" = "dotdash", "PSW" = "longdash", "Oracle" = "solid"
+)
+method_scales <- list(
+  scale_color_manual(values = method_colors),
+  scale_linetype_manual(values = method_linetypes)
+)
+plot_theme <- theme_bw(base_size = 17) +
+  theme(strip.text = element_text(size = 15))
+
 # ============================================================
 # 1. READ AND COMBINE LINEAR + NONLINEAR RESULTS
 # ============================================================
 
 seed_starts <- c(1, 101, 301)
+highimb_seed_starts <- c(1, 251)
 
 read_results <- function(scenario) {
   if(highimb){
@@ -22,8 +38,15 @@ read_results <- function(scenario) {
   }
   files <- file.path(
     "data",
-    paste0("result_latent_", scenario, "_0930_", seed_starts, ".rds")
+    c(
+      paste0("result_latent_", scenario, "_0930_", seed_starts, ".rds"),
+      paste0("result_latent_", scenario, "_highimb_0930_", highimb_seed_starts, ".rds")
+    )
   )
+  batch <- c(as.character(seed_starts), paste0("highimb_", highimb_seed_starts))
+  if (any(!file.exists(files))) {
+    stop("Missing result file(s): ", paste(files[!file.exists(files)], collapse = ", "))
+  }
   bind_rows(lapply(seq_along(files), function(i) {
     res <- readRDS(files[i])
     # Failed clustermq jobs come back as error objects rather than data frames
@@ -32,7 +55,7 @@ read_results <- function(scenario) {
       message(files[i], ": dropping ", sum(!is_df), " failed job(s)")
     }
     bind_rows(res[is_df]) %>%
-      mutate(seed_batch = seed_starts[i])
+      mutate(seed_batch = batch[i])
   }))
 }
 
@@ -46,7 +69,8 @@ nonlinear <- read_results("nonlinear") %>%
   mutate(outcome_scenario = "Nonlinear")
 
 
-result <- bind_rows(linear, nonlinear)
+result <- bind_rows(linear, nonlinear) %>%
+  filter(diff_val %in% c(0, 0.5, 1.5))
 
 
 # ============================================================
@@ -64,8 +88,8 @@ result <- result %>%
     diff_val = as.numeric(diff_val),
     imbalance = case_when(
       diff_val == 0    ~ "Imbalance: None (0)",
-      diff_val == 0.25 ~ "Imbalance: Moderate (0.25)",
-      diff_val == 0.5  ~ "Imbalance: High (0.5)",
+      diff_val == 0.5  ~ "Imbalance: Moderate (0.5)",
+      diff_val == 1.5  ~ "Imbalance: High (1.5)",
       TRUE ~ as.character(diff_val)
     ),
     
@@ -73,8 +97,8 @@ result <- result %>%
       imbalance,
       levels = c(
         "Imbalance: None (0)",
-        "Imbalance: Moderate (0.25)",
-        "Imbalance: High (0.5)"
+        "Imbalance: Moderate (0.5)",
+        "Imbalance: High (1.5)"
       )
     ),
     
@@ -341,7 +365,8 @@ p_rmse <- ggplot(
     linetype = "Method"
   ) +
   
-  theme_bw() +
+  plot_theme +
+  method_scales +
   theme(legend.position = "bottom")
 
 
@@ -354,7 +379,7 @@ p_rmse_linear <-
   )
 
 
-p_rmse_linear + ggtitle("RMSE linear")
+p_rmse_linear
 
 
 # Nonlinear outcome model
@@ -365,7 +390,7 @@ p_rmse_nonlinear <-
     outcome_scenario == "Nonlinear"
   )
 
-p_rmse_nonlinear + ggtitle("RMSE nonlinear")
+p_rmse_nonlinear
 
 
 
@@ -417,7 +442,8 @@ p_bias <- ggplot(
     linetype = "Method"
   ) +
   
-  theme_bw()+
+  plot_theme +
+  method_scales +
   theme(legend.position = "bottom")
 
 
@@ -429,7 +455,7 @@ p_bias_linear <-
     outcome_scenario == "Linear"
   )
 
-p_bias_linear + ggtitle("Bias linear")
+p_bias_linear
 
 
 # Nonlinear
@@ -440,7 +466,7 @@ p_bias_nonlinear <-
     outcome_scenario == "Nonlinear"
   )
 
-p_bias_nonlinear + ggtitle("Bias nonlinear")
+p_bias_nonlinear
 
 
 
@@ -485,8 +511,8 @@ p_coverage <- ggplot(
     breaks = c(20, 40, 60, 100)
   ) +
   
-  coord_cartesian(
-    ylim = c(0.5, 1)
+  expand_limits(
+    y = 1
   ) +
   
   labs(
@@ -496,7 +522,8 @@ p_coverage <- ggplot(
     linetype = "Method"
   ) +
   
-  theme_bw() +
+  plot_theme +
+  method_scales +
   theme(legend.position = "bottom")
 
 
@@ -508,7 +535,7 @@ p_coverage_linear <-
     outcome_scenario == "Linear" & method != "Oracle"
   )
 
-p_coverage_linear + ggtitle("95% CI coverage: linear outcome")
+p_coverage_linear
 
 
 # Nonlinear
@@ -519,7 +546,7 @@ p_coverage_nonlinear <-
     outcome_scenario == "Nonlinear" & method != "Oracle"
   )
 
-p_coverage_nonlinear + ggtitle("95% CI coverage: nonlinear outcome")
+p_coverage_nonlinear
 
 
 
@@ -567,15 +594,16 @@ p_type1 <- ggplot(
   ) +
   
   facet_wrap(
-    ~ imbalance
+    ~ imbalance,
+    nrow = 1
   ) +
   
   scale_x_continuous(
     breaks = c(20, 40, 60, 100)
   ) +
   
-  coord_cartesian(
-    ylim = c(0, 0.45)
+  expand_limits(
+    y = 0
   ) +
   
   labs(
@@ -585,7 +613,8 @@ p_type1 <- ggplot(
     linetype = "Method"
   ) +
   
-  theme_bw()+
+  plot_theme +
+  method_scales +
   theme(legend.position = "bottom")
 
 
@@ -597,7 +626,7 @@ p_type1_linear <-
     outcome_scenario == "Linear"
   )
 
-p_type1_linear + ggtitle("Type I error: linear outcome")
+p_type1_linear
 
 
 # Nonlinear
@@ -608,7 +637,7 @@ p_type1_nonlinear <-
     outcome_scenario == "Nonlinear"
   )
 
-p_type1_nonlinear + ggtitle("Type I error: nonlinear outcome")
+p_type1_nonlinear
 
 
 
@@ -677,7 +706,8 @@ p_se <- ggplot(
     linetype = "Method"
   ) +
   
-  theme_bw()+
+  plot_theme +
+  method_scales +
   theme(legend.position = "bottom")
 
 
@@ -689,7 +719,7 @@ p_se_linear <-
     outcome_scenario == "Linear" & method != "Oracle"
   )
 
-p_se_linear + ggtitle("SE Linear")
+p_se_linear
 
 
 # Nonlinear
@@ -700,7 +730,7 @@ p_se_nonlinear <-
     outcome_scenario == "Nonlinear" & method != "Oracle"
   )
 
-p_se_nonlinear + ggtitle("SE nonLinear")
+p_se_nonlinear
 
 
 
@@ -728,7 +758,8 @@ p_avg_se <- ggplot(
     color = "Method",
     linetype = "Method"
   ) +
-  theme_bw() +
+  plot_theme +
+  method_scales +
   theme(legend.position = "bottom")
 
 p_avg_se_linear <- p_avg_se %+% filter(
@@ -760,6 +791,7 @@ p_failure <- ggplot(
     x = n1,
     y = failure_pct,
     color = method,
+    linetype = method,
     group = method
   )
 ) +
@@ -783,10 +815,13 @@ p_failure <- ggplot(
   labs(
     x = "Number of treated subjects",
     y = "Failure rate (%)",
-    color = "Method"
+    color = "Method",
+    linetype = "Method"
   ) +
   
-  theme_bw()
+  plot_theme +
+  method_scales +
+  theme(legend.position = "bottom")
 
 
 # Linear
@@ -911,7 +946,8 @@ p_pct_bias <- ggplot(
     color = "Method",
     linetype = "Method"
   ) +
-  theme_bw() +
+  plot_theme +
+  method_scales +
   theme(legend.position = "bottom")
 
 percent_bias_linear <- p_pct_bias %+% filter(
@@ -930,22 +966,22 @@ output_dirs <- c(
 for (d in output_dirs) dir.create(d, recursive = TRUE, showWarnings = FALSE)
 
 figure_exports <- list(
-  "simulation_rmse_linear.pdf" = p_rmse_linear + ggtitle("RMSE: linear outcome"),
-  "simulation_rmse_nonlinear.pdf" = p_rmse_nonlinear + ggtitle("RMSE: nonlinear outcome"),
-  "simulation_bias_linear.pdf" = p_bias_linear + ggtitle("Mean bias: linear outcome"),
-  "simulation_bias_nonlinear.pdf" = p_bias_nonlinear + ggtitle("Mean bias: nonlinear outcome"),
-  "simulation_percent_bias_linear.pdf" = percent_bias_linear + ggtitle("Percent bias: linear outcome"),
-  "simulation_percent_bias_nonlinear.pdf" = percent_bias_nonlinear + ggtitle("Percent bias: nonlinear outcome"),
-  "simulation_coverage_linear.pdf" = p_coverage_linear + ggtitle("Coverage: linear outcome"),
-  "simulation_coverage_nonlinear.pdf" = p_coverage_nonlinear + ggtitle("Coverage: nonlinear outcome"),
-  "simulation_type1_linear.pdf" = p_type1_linear + ggtitle("Type I error: linear outcome"),
-  "simulation_type1_nonlinear.pdf" = p_type1_nonlinear + ggtitle("Type I error: nonlinear outcome"),
-  "simulation_se_linear.pdf" = p_se_linear + ggtitle("SE calibration: linear outcome"),
-  "simulation_se_nonlinear.pdf" = p_se_nonlinear + ggtitle("SE calibration: nonlinear outcome"),
-  "simulation_avg_se_linear.pdf" = p_avg_se_linear + ggtitle("Average SE: linear outcome"),
-  "simulation_avg_se_nonlinear.pdf" = p_avg_se_nonlinear + ggtitle("Average SE: nonlinear outcome"),
-  "simulation_failures_linear.pdf" = p_failure_linear + ggtitle("Failed fits: linear outcome"),
-  "simulation_failures_nonlinear.pdf" = p_failure_nonlinear + ggtitle("Failed fits: nonlinear outcome")
+  "simulation_rmse_linear.pdf" = p_rmse_linear,
+  "simulation_rmse_nonlinear.pdf" = p_rmse_nonlinear,
+  "simulation_bias_linear.pdf" = p_bias_linear,
+  "simulation_bias_nonlinear.pdf" = p_bias_nonlinear,
+  "simulation_percent_bias_linear.pdf" = percent_bias_linear,
+  "simulation_percent_bias_nonlinear.pdf" = percent_bias_nonlinear,
+  "simulation_coverage_linear.pdf" = p_coverage_linear,
+  "simulation_coverage_nonlinear.pdf" = p_coverage_nonlinear,
+  "simulation_type1_linear.pdf" = p_type1_linear,
+  "simulation_type1_nonlinear.pdf" = p_type1_nonlinear,
+  "simulation_se_linear.pdf" = p_se_linear,
+  "simulation_se_nonlinear.pdf" = p_se_nonlinear,
+  "simulation_avg_se_linear.pdf" = p_avg_se_linear,
+  "simulation_avg_se_nonlinear.pdf" = p_avg_se_nonlinear,
+  "simulation_failures_linear.pdf" = p_failure_linear,
+  "simulation_failures_nonlinear.pdf" = p_failure_nonlinear
 )
 
 for (d in output_dirs) {

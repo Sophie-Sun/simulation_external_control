@@ -56,7 +56,7 @@ sim_out <- Q_rows(
     lcor = 0.30,
     lambda = c(0.5, 0.6, 0.7, 0.5, 0.6, 0.7),
     nfolds = 3,
-    
+
     ## two prognostic scenrios, X2 terms contributes to ~ 30% total prognostic variance
     # # Linear / easier functional form
     # prog_linear <- "(X1 == 'N') + 0.8*X2 + 0.5*X3 + 0.6*X4 + 0.5*X9"
@@ -65,13 +65,13 @@ sim_out <- Q_rows(
 
     prog = "(X1 == 'N') + 0.8*X2 + 0.5*X3 + 0.6*X4 + 0.5*X9",
     prog_var = c("X1", "X2", "X3", "X4", "X9"),
-    
+
     ## Heterogeneity is supported in gen_data/one_sim but not included
     ## in the first full factorial run. Validate homogeneous results first.
     hetero = FALSE,
     hetero_var = "X3",
     hetero_eff = 0.5,
-    
+
     methods_full = methods_full
   ),
   seed = 2025,
