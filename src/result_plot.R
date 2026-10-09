@@ -21,29 +21,30 @@ plot_theme <- theme_bw(base_size = 17) +
 # 1. READ AND COMBINE LINEAR + NONLINEAR RESULTS
 # ============================================================
 
+# "ranger" = original manuscript results; "xgb" = rerun with xgboost replacing ranger
+learner_set <- "xgb"
+
 seed_starts <- c(1, 101, 301)
 highimb_seed_starts <- c(1, 251)
+xgb_seed_starts <- c(1)
 
 read_results <- function(scenario) {
-  if(highimb){
+  if (learner_set == "xgb") {
     files <- file.path(
       "data",
-      paste0("result_latent_", scenario, "_highimb_0930_", seed_starts, ".rds")
+      paste0("result_latent_", scenario, "_xgb_1008_", xgb_seed_starts, ".rds")
     )
-  }else{
+    batch <- paste0("xgb_", xgb_seed_starts)
+  } else {
     files <- file.path(
       "data",
-      paste0("result_latent_", scenario, "_0930_", seed_starts, ".rds")
+      c(
+        paste0("result_latent_", scenario, "_0930_", seed_starts, ".rds"),
+        paste0("result_latent_", scenario, "_highimb_0930_", highimb_seed_starts, ".rds")
+      )
     )
+    batch <- c(as.character(seed_starts), paste0("highimb_", highimb_seed_starts))
   }
-  files <- file.path(
-    "data",
-    c(
-      paste0("result_latent_", scenario, "_0930_", seed_starts, ".rds"),
-      paste0("result_latent_", scenario, "_highimb_0930_", highimb_seed_starts, ".rds")
-    )
-  )
-  batch <- c(as.character(seed_starts), paste0("highimb_", highimb_seed_starts))
   if (any(!file.exists(files))) {
     stop("Missing result file(s): ", paste(files[!file.exists(files)], collapse = ", "))
   }
@@ -58,9 +59,6 @@ read_results <- function(scenario) {
       mutate(seed_batch = batch[i])
   }))
 }
-
-linear_highimb <- readRDS("data/result_latent_linear_highimb_0930_251.rds") %>%
-  bind_rows()
 
 linear <- read_results("linear") %>%
   mutate(outcome_scenario = "Linear")
@@ -959,10 +957,11 @@ percent_bias_nonlinear <- p_pct_bias %+% filter(
   outcome_scenario == "Nonlinear"
 )
 
-output_dirs <- c(
-  file.path("..", "small_sample_external_control", "figures"),
-  "reports"
-)
+output_dirs <- if (learner_set == "xgb") {
+  file.path("reports", "xgboost")
+} else {
+  c(file.path("..", "small_sample_external_control", "figures"), "reports")
+}
 for (d in output_dirs) dir.create(d, recursive = TRUE, showWarnings = FALSE)
 
 figure_exports <- list(
