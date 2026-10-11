@@ -110,7 +110,7 @@ fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5,
 
 ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5, 
                   SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart"), 
-                  prescreen = T, B = 100){
+                  prescreen = T, B = 100, gbound = 1e-12){
   # browser()
   ## feed into tmle model
   tmle_out <- 
@@ -119,8 +119,7 @@ ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5,
          fluctuation = "logistic",
          Q.SL.library = SL.learners,
          g.SL.library = SL.learners,  
-         ### added TMLE truncation instead of using default
-         gbound = 1e-12, 
+         gbound = gbound, 
          prescreenW.g = prescreen, V.Q = nfolds1, V.g = nfolds2, B = B)
   att <- tmle_out$estimate$ATT
   return(list(est = data.frame(method = "tmle", 
@@ -130,7 +129,9 @@ ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5,
                                # targeted-bootstrap inference
                                se = sqrt(att$bs.var),
                                lower = att$bs.CI.twosided[1],
-                               upper = att$bs.CI.twosided[2]),
+                               upper = att$bs.CI.twosided[2],
+                               gbound_used = if(is.null(tmle_out$g$bound.ATT)) NA_real_ else
+                                 min(tmle_out$g$bound.ATT)),
               ps = tmle_out$g$g1W,
               prescreen = prescreen,
               n_method = length(SL.learners)))
@@ -422,6 +423,7 @@ one_sim <- function(n1 = 50, control_ratio = 2,
                     hetero_var = "X3",
                     hetero_eff = 0.5,
                     nfolds = 5, seed = 123456, B = 100,
+                    tmle_gbound = NULL,
                     ## method = c("dml", "tmle", "oracle", 
                     ## "G-ext", "G-superlearner", "G-glmnet",
                     ## "psw-cbps", "psw-glmnet", "psw-superlearner")
@@ -504,7 +506,8 @@ one_sim <- function(n1 = 50, control_ratio = 2,
       }
       
       result_list[[ii]] <- tryCatch({
-        ftmle(Y, A, W = X, nfolds1 = 5, nfolds2 = 5, SL.learners = SL.learners, prescreen = prescreen, B = B)
+        ftmle(Y, A, W = X, nfolds1 = 5, nfolds2 = 5, SL.learners = SL.learners, prescreen = prescreen, B = B,
+              gbound = tmle_gbound)
       }, 
       error = function(cond){
         # print the error while running

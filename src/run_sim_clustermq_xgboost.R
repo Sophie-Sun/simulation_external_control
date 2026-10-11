@@ -67,6 +67,7 @@ sim_out <- Q_rows(
     hetero = FALSE,
     hetero_var = "X3",
     hetero_eff = 0.5,
+    tmle_gbound = 1e-12,
     methods_full = methods_full
   ),
   seed = 2025,
