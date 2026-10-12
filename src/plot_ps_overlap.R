@@ -1,5 +1,6 @@
 library(dplyr)
 library(ggplot2)
+library(glmnet)
 
 # Run from the project root, as for result_plot.R
 source(file.path("src", "generate_X_dist.R"))
@@ -11,8 +12,8 @@ source(file.path("src", "generate_data.R"))
 #
 # A large sample is used so that the figure shows the overlap implied
 # by the data-generating mechanism rather than Monte Carlo noise.
-# The propensity score is a main-effects logistic regression on all
-# 30 candidate covariates.
+# The propensity score is a lasso logistic regression (cv.glmnet,
+# lambda.1se) on all 30 candidate covariates.
 # ============================================================
 
 n1_large <- 20000
@@ -61,12 +62,17 @@ for (delta in shift_grid) {
   )
 
   A <- dat$trt
-  ps_fit <- glm(
+  x_ps <- model.matrix(
     trt ~ .,
-    data = dat %>% dplyr::select(trt, starts_with("X")),
-    family = binomial()
-  )
-  ps <- predict(ps_fit, type = "response")
+    data = dat %>% dplyr::select(trt, starts_with("X"))
+  )[, -1]
+  ps_fit <- cv.glmnet(x_ps, A, family = "binomial")
+  ps <- as.numeric(predict(ps_fit, newx = x_ps, s = "lambda.1se", type = "response"))
+
+  beta <- as.matrix(coef(ps_fit, s = "lambda.1se"))[-1, 1]
+  selected <- names(beta)[beta != 0]
+  cat(sprintf("diff_val = %s: %d selected -> %s\n",
+              delta, length(selected), paste(selected, collapse = ", ")))
 
   # ATT weights for external controls; Kish effective sample size
   w0 <- ps[A == 0] / (1 - ps[A == 0])
@@ -83,6 +89,8 @@ for (delta in shift_grid) {
 
   overlap_summary[[as.character(delta)]] <- data.frame(
     diff_val = delta,
+    n_selected = length(selected),
+    selected_vars = paste(selected, collapse = "; "),
     smd_X1 = smd(as.numeric(dat$X1 == "Y"), A),
     smd_X2 = smd(dat$X2, A),
     smd_X3 = smd(dat$X3, A),
@@ -105,7 +113,7 @@ p_overlap <- ggplot(
   aes(x = ps, fill = group, linetype = group)
 ) +
   geom_density(alpha = 0.35, adjust = 1.2) +
-  facet_wrap(~ imbalance, nrow = 1) +
+  facet_wrap(~ imbalance, nrow = 1, scales = "free_y") +
   scale_x_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
   labs(
     x = "Propensity score",
