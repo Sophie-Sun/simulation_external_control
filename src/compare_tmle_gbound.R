@@ -7,6 +7,24 @@ library(ggplot2)
 tmle_method <- "tmle-superlearner-prescreen"
 seeds_new <- 1:100
 diff_keep <- c(0, 0.5, 1.5)
+# "ranger" = original ensembles; "xgb" = xgboost ensembles
+learner_set <- "xgb"
+
+tmle_files <- if (learner_set == "xgb") {
+  list(
+    linear_default = "result_latent_linear_xgb_tmle_defaultgbound_1011_1.rds",
+    linear_gbound = "result_latent_linear_xgb_1008_1.rds",
+    nonlinear_default = "result_latent_nonlinear_xgb_tmle_defaultgbound_1011_1.rds",
+    nonlinear_gbound = "result_latent_nonlinear_xgb_1008_1.rds"
+  )
+} else {
+  list(
+    linear_default = c("result_latent_linear_0930_1.rds", "result_latent_linear_highimb_0930_1.rds"),
+    linear_gbound = "result_latent_linear_tmle_0930.rds",
+    nonlinear_default = c("result_latent_nonlinear_0930_1.rds", "result_latent_nonlinear_highimb_0930_1.rds"),
+    nonlinear_gbound = "result_latent_nonlinear_tmle_0930.rds"
+  )
+}
 
 read_rds_rows <- function(file) {
   res <- readRDS(file)
@@ -25,12 +43,10 @@ read_tmle <- function(files, scenario, bound) {
 }
 
 tmle_all <- bind_rows(
-  read_tmle(c("result_latent_linear_0930_1.rds", "result_latent_linear_highimb_0930_1.rds"),
-            "Scenario 1", "Default bound"),
-  read_tmle("result_latent_linear_tmle_0930.rds", "Scenario 1", "gbound = 1e-12"),
-  read_tmle(c("result_latent_nonlinear_0930_1.rds", "result_latent_nonlinear_highimb_0930_1.rds"),
-            "Scenario 2", "Default bound"),
-  read_tmle("result_latent_nonlinear_tmle_0930.rds", "Scenario 2", "gbound = 1e-12")
+  read_tmle(tmle_files$linear_default, "Scenario 1", "Default bound"),
+  read_tmle(tmle_files$linear_gbound, "Scenario 1", "gbound = 1e-12"),
+  read_tmle(tmle_files$nonlinear_default, "Scenario 2", "Default bound"),
+  read_tmle(tmle_files$nonlinear_gbound, "Scenario 2", "gbound = 1e-12")
 ) %>%
   mutate(
     bound = factor(bound, levels = c("Default bound", "gbound = 1e-12")),
@@ -141,7 +157,7 @@ p_paired <- ggplot(tmle_paired, aes(x = est_default, y = est_gbound)) +
   theme_bw(base_size = 14)
 comparison_plots[["tmle_gbound_paired_estimates.pdf"]] <- p_paired
 
-out_dir <- file.path("reports", "tmle_gbound")
+out_dir <- if (learner_set == "xgb") file.path("reports", "xgboost", "tmle_gbound") else file.path("reports", "tmle_gbound")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 for (f in names(comparison_plots)) {
   ggsave(file.path(out_dir, f), comparison_plots[[f]], width = 12, height = 10, units = "in")
