@@ -1,14 +1,16 @@
 
 ## xgboost via xgb.train (stable across xgboost versions); keep hyperparameters in sync with define_leaner()
+## Hyperparameters chosen by src/tune_xgb_hyperparameters.R (reports/xgb_tuning/)
 SL.xgb <- function(Y, X, newX, family, obsWeights = rep(1, length(Y)),
-                   nrounds = 200, max_depth = 3, eta = 0.1, min_child_weight = 1, ...){
+                   nrounds = 200, max_depth = 1, eta = 0.05, min_child_weight = 5,
+                   subsample = 0.8, ...){
   x <- model.matrix(~ . - 1, data = as.data.frame(X))
   newx <- model.matrix(~ . - 1, data = as.data.frame(newX))[, colnames(x), drop = FALSE]
   objective <- if(family$family == "binomial") "binary:logistic" else "reg:squarederror"
   dtrain <- xgboost::xgb.DMatrix(x, label = Y, weight = obsWeights)
   fit <- xgboost::xgb.train(params = list(objective = objective, max_depth = max_depth,
                                           eta = eta, min_child_weight = min_child_weight,
-                                          nthread = 1),
+                                          subsample = subsample, nthread = 1),
                             data = dtrain, nrounds = nrounds, verbose = 0)
   pred <- predict(fit, xgboost::xgb.DMatrix(newx))
   out_fit <- list(object = fit, names = colnames(x))
@@ -36,8 +38,8 @@ define_leaner <- function(learners = c("rpart", "cv_glmnet", "xgboost"),
   for(ii in 1:length(learners)){
     if(learners[ii] == "xgboost"){
       m_lrn <- lrn(m_string[ii], predict_type = predict_type,
-                   nrounds = 200, max_depth = 3, eta = 0.1,
-                   min_child_weight = 1, nthread = 1, verbose = 0)
+                   nrounds = 200, max_depth = 1, eta = 0.05,
+                   min_child_weight = 5, subsample = 0.8, nthread = 1, verbose = 0)
     }else{
       m_lrn <- lrn(m_string[ii], predict_type = predict_type)
     }
@@ -108,8 +110,11 @@ fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5,
 }
 
 
+## g.SL.learners defaults to the Q library; pass a different set to fit the
+## propensity score (g) with another library, e.g. without SL.xgb
 ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5, 
                   SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart"), 
+                  g.SL.learners = SL.learners,
                   prescreen = T, B = 100, gbound = 1e-12){
   # browser()
   ## feed into tmle model
@@ -118,7 +123,7 @@ ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5,
          family = "gaussian", 
          fluctuation = "logistic",
          Q.SL.library = SL.learners,
-         g.SL.library = SL.learners,  
+         g.SL.library = g.SL.learners,  
          gbound = gbound, 
          prescreenW.g = prescreen, V.Q = nfolds1, V.g = nfolds2, B = B)
   att <- tmle_out$estimate$ATT
@@ -492,21 +497,21 @@ one_sim <- function(n1 = 50, control_ratio = 2,
       ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                               trt = A, ps = result_list[[ii]]$ps) 
     }else if(methods_full[ii] %in% c("tmle-superlearner", "tmle-glmnet", 
-                                "tmle-superlearner-prescreen", "tmle-glmnet-prescreen")){
+                                "tmle-superlearner-prescreen", "tmle-glmnet-prescreen",
+                                "tmle-superlearner-gnoxgb", "tmle-superlearner-prescreen-gnoxgb")){
+      ## "-gnoxgb": Q uses the full library, g (propensity) drops SL.xgb
       tmle_str <-  strsplit(methods_full[ii], split = "-")[[1]]
-      if(length(tmle_str) == 2){
-        prescreen <- F
-      }else{
-        prescreen <- T
-      }
+      prescreen <- "prescreen" %in% tmle_str
       if(tmle_str[2] == "superlearner"){
         SL.learners <- c("SL.glmnet", "SL.xgb", "SL.rpart")
       }else{
         SL.learners <- c("SL.glmnet")
       }
+      g.SL.learners <- if("gnoxgb" %in% tmle_str) setdiff(SL.learners, "SL.xgb") else SL.learners
       
       result_list[[ii]] <- tryCatch({
-        ftmle(Y, A, W = X, nfolds1 = 5, nfolds2 = 5, SL.learners = SL.learners, prescreen = prescreen, B = B,
+        ftmle(Y, A, W = X, nfolds1 = 5, nfolds2 = 5, SL.learners = SL.learners,
+              g.SL.learners = g.SL.learners, prescreen = prescreen, B = B,
               gbound = tmle_gbound)
       }, 
       error = function(cond){
