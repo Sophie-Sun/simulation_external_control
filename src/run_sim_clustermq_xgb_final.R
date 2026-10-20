@@ -107,5 +107,5 @@ sim_out <- Q_rows(
   )
 )
 
-saveRDS(sim_out, file = here::here(sprintf("data/result_latent_%s_xgb_final_%d.rds",
+saveRDS(sim_out, file = here::here(sprintf("data/xgb_final/result_latent_%s_xgb_final_%d.rds",
                                            scenario, seed_start)))
