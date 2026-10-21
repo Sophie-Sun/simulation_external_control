@@ -7,9 +7,12 @@
 ### see src/tune_xgb_hyperparameters.R.
 ###
 ### Usage:
-###   Rscript src/run_sim_clustermq_xgb_final.R <linear|nonlinear> [seed_start] [seed_end]
-###   e.g. Rscript src/run_sim_clustermq_xgb_final.R linear 1 250
+###   Rscript src/run_sim_clustermq_xgb_final.R <linear|nonlinear> [seed_start] [seed_end] [n_workers]
+###   e.g. Rscript src/run_sim_clustermq_xgb_final.R linear 1 1 10       # smoke test (36 rows)
+###        Rscript src/run_sim_clustermq_xgb_final.R linear 1 250
 ###        Rscript src/run_sim_clustermq_xgb_final.R linear 251 500
+### Run the master inside tmux/screen and keep it alive until it finishes. Worker logs:
+### logs/xgb_final_<scenario>_<seed_start>/worker_<index>.log
 ###
 ### All propensity-score-based methods (DML, both TMLE variants, AIPW, PSW) clip the estimated
 ### propensity to [0.01, 0.99] (ps_bound). The first final run used 1e-12 for DML/TMLE and no
@@ -34,7 +37,14 @@ args <- commandArgs(trailingOnly = TRUE)
 scenario <- if(length(args) >= 1) args[1] else "linear"
 seed_start <- if(length(args) >= 2) as.integer(args[2]) else 1L
 seed_end <- if(length(args) >= 3) as.integer(args[3]) else 500L
-stopifnot(scenario %in% c("linear", "nonlinear"), seed_start <= seed_end)
+## Number of LSF workers; each worker processes many rows in turn. Keep this well below the
+## number of rows: one worker per row floods LSF, and workers that start after the master has
+## finished exit with code 1 (too many exits close the nodes).
+n_workers <- if(length(args) >= 4) as.integer(args[4]) else 200L
+stopifnot(scenario %in% c("linear", "nonlinear"), seed_start <= seed_end, n_workers >= 1)
+
+log_dir <- here::here("logs", paste0("xgb_final_", scenario, "_", seed_start))
+dir.create(log_dir, recursive = TRUE, showWarnings = FALSE)
 
 ## X2 term contributes ~30% of the total prognostic variance in both scenarios
 prog_setting <- list(
@@ -83,12 +93,14 @@ sim_out <- Q_rows(
   ),
   seed = 2025,
   fail_on_error = FALSE,
-  n_jobs = max(nrow(params_changed), 1000),
+  n_jobs = min(nrow(params_changed), n_workers),
+  log_worker = TRUE,
   template = list(
-    walltime = 480,
+    walltime = 720,  # minutes; ~45 rows x ~5-10 min per worker with 200 workers
     cores = 1,
     job_name = paste0("run_sim_xgb_final_", scenario),
-    log_file = paste0("run_sim_xgb_final_", scenario, ".txt")
+    ## %I = LSF array index: one stdout/stderr log per worker
+    log_file = file.path(log_dir, "worker_%I.log")
   ),
   pkgs = c("dplyr", "MASS"),
   export = list(

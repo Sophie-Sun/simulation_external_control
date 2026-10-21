@@ -7,3 +7,4 @@ rlib/*
 *.err
 *.out
 *.Rout
+logs/
