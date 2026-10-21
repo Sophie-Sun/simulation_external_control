@@ -72,7 +72,8 @@ define_leaner <- function(learners = c("rpart", "cv_glmnet", "xgboost"),
 fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5, 
                  learners = c("rpart", "cv_glmnet", "xgboost"),
                  B = 100,
-                 boot_method = "normal"){
+                 boot_method = "normal",
+                 diagnostics = FALSE){
   ensemble_pipe_regr <- define_leaner(learners = learners, 
                                       predict_type = "response", resamp.folds = resamp.folds1)
   ensemble_pipe_classif <- define_leaner(learners = learners, 
@@ -95,7 +96,7 @@ fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5,
   m_dml$bootstrap(method = boot_method, n_rep_boot = B)
   crit <- quantile(abs(m_dml$boot_t_stat), .95)
   
-  return(list(
+  out <- list(
     est = data.frame(
       method = "dml",
       est = m_dml$coef,
@@ -106,7 +107,9 @@ fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5,
     ps = m_dml$predictions$ml_m[, , 1],
     # boot_t = m_dml$boot_t_stat,
     n_method = length(learners)
-  ))
+  )
+  if (diagnostics) out$dml_model <- m_dml
+  return(out)
 }
 
 
