@@ -69,6 +69,12 @@ define_leaner <- function(learners = c("rpart", "cv_glmnet", "xgboost"),
   return(ml_m)
 }
 
+## Clip estimated propensity scores to [bound, 1 - bound]; bound = NULL leaves them unchanged.
+clip_ps <- function(ps, bound = NULL){
+  if(is.null(bound)) return(ps)
+  pmin(pmax(ps, bound), 1 - bound)
+}
+
 fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5, 
                  learners = c("rpart", "cv_glmnet", "xgboost"),
                  B = 100,
@@ -108,7 +114,8 @@ fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5,
       lower = m_dml$coef - crit * m_dml$se,
       upper = m_dml$coef + crit * m_dml$se
     ),
-    ps = m_dml$predictions$ml_m[, , 1],
+    ## clipped as in the DML score
+    ps = clip_ps(m_dml$predictions$ml_m[, , 1], trimming_threshold),
     # boot_t = m_dml$boot_t_stat,
     n_method = length(learners)
   )
@@ -144,7 +151,8 @@ ftmle <- function(Y, A, W, nfolds1 = 5, nfolds2 = 5,
                                upper = att$bs.CI.twosided[2],
                                gbound_used = if(is.null(tmle_out$g$bound.ATT)) NA_real_ else
                                  min(tmle_out$g$bound.ATT)),
-              ps = tmle_out$g$g1W,
+              ## clipped as in tmle's ATT estimation (bound.ATT = [gbound, 1 - gbound])
+              ps = clip_ps(tmle_out$g$g1W, gbound),
               prescreen = prescreen,
               n_method = length(SL.learners)))
   
@@ -187,7 +195,9 @@ Gestm_onetime <- function(data, method = c("ext", "superlearner", "glmnet"), SL.
   return(m_diff)
 }
 
-bootm <- function(data, func, R = 100, method, SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart")){
+## extra arguments in ... (e.g. ps_bound) are passed on to func
+bootm <- function(data, func, R = 100, method, SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart"), ...){
+  extra_args <- list(...)
   id_0 <- which(data[, "A"] == 0)
   id_1 <- which(data[, "A"] == 1)
   rboot <- rep(0, R)
@@ -198,13 +208,15 @@ bootm <- function(data, func, R = 100, method, SL.learners = c("SL.glmnet", "SL.
     dat_new <- data %>% slice(resamp_id)
     #rboot[ii] <- do.call(func, list(data = dat_new, method = method))
     rboot[ii] <- tryCatch({
-      do.call(func, list(data = dat_new, method = method, SL.learners = SL.learners))
+      do.call(func, c(list(data = dat_new, method = method, SL.learners = SL.learners),
+                      extra_args))
     }, error = function(e) {
       NA  # Return NA if there's an error
     })
     
   }
-  result <- list(t0 = do.call(func, list(data = data, method = method, SL.learners = SL.learners)),
+  result <- list(t0 = do.call(func, c(list(data = data, method = method, SL.learners = SL.learners),
+                                      extra_args)),
                  t = rboot)
   return(result)
 }
@@ -223,10 +235,12 @@ Gestm <- function(Y, A, W, method, SL.learners = c("SL.glmnet", "SL.xgb", "SL.rp
 }
 
 ### method of AIPW
-aipw <- function(Y, A, W, method = c("superlearner"), R = 100, SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart")){
+aipw <- function(Y, A, W, method = c("superlearner"), R = 100, SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart"),
+                 ps_bound = NULL){
   adat <- cbind(Y, A, W) %>% as.data.frame()
   # browser()
-  out_boot <- bootm(adat, "aipw_onetime_superlearner", R = R, method = method, SL.learners = SL.learners)
+  out_boot <- bootm(adat, "aipw_onetime_superlearner", R = R, method = method, SL.learners = SL.learners,
+                    ps_bound = ps_bound)
   X <- adat %>% dplyr::select(-A, -Y)
   Y <- adat$Y
   A <- adat$A
@@ -238,7 +252,7 @@ aipw <- function(Y, A, W, method = c("superlearner"), R = 100, SL.learners = c("
     cvControl = list(V = 5),
     verbose = F
   )
-  ps <- predict(fit_ps, newdata = X, type = "response")$pred
+  ps <- clip_ps(predict(fit_ps, newdata = X, type = "response")$pred, ps_bound)
   fit_outcome <- SuperLearner::SuperLearner(
     Y = adat[index0, "Y"],
     X = adat[index0, ] %>% dplyr::select(-Y),
@@ -262,7 +276,8 @@ aipw <- function(Y, A, W, method = c("superlearner"), R = 100, SL.learners = c("
               n_method = length(SL.learners)))
 }
 
-aipw_onetime_superlearner <- function(data, method = "superlearner", SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart")){
+aipw_onetime_superlearner <- function(data, method = "superlearner", SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart"),
+                                      ps_bound = NULL){
   X <- data %>% dplyr::select(-A, -Y)
   Y <- data$Y
   A <- data$A
@@ -274,7 +289,7 @@ aipw_onetime_superlearner <- function(data, method = "superlearner", SL.learners
     cvControl = list(V = 5),
     verbose = F
   )
-  ps <- predict(fit_ps, newdata = X, type = "response")$pred
+  ps <- clip_ps(predict(fit_ps, newdata = X, type = "response")$pred, ps_bound)
   fit_outcome <- SuperLearner::SuperLearner(
     Y = data[index0, "Y"],
     X = data[index0, ] %>% dplyr::select(-Y),
@@ -297,16 +312,17 @@ psw_onetime_cbps <- function(data, method = "cbps", ...){
   return(coef(lm(Y ~ A, data = data, weights = weights))["A"])
 }
 
-psw_onetime_glmnet <- function(data, method = "glmnet", ...){
+psw_onetime_glmnet <- function(data, method = "glmnet", ps_bound = NULL, ...){
   X <- data %>% dplyr::select(-A, -Y)
   fit <- cv.glmnet(as.matrix(X), data[, "A"], family = "binomial")
-  ps <- predict(fit, newx = as.matrix(X), s = "lambda.1se", type = "response")
+  ps <- clip_ps(predict(fit, newx = as.matrix(X), s = "lambda.1se", type = "response"), ps_bound)
   ## weights for ATT
   weights <- 1.0*(data[, "A"] == 1) + (data[, "A"] == 0)*ps/(1 - ps)
   return(coef(lm(Y ~ A, data = data, weights = weights))["A"])
 }
 
-psw_onetime_superlearner <- function(data, method = "superlearner", SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart")){
+psw_onetime_superlearner <- function(data, method = "superlearner", SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart"),
+                                     ps_bound = NULL){
   X <- data %>% dplyr::select(-Y, -A)
   fit <- SuperLearner::SuperLearner(
     Y = data[, "A"],
@@ -316,13 +332,15 @@ psw_onetime_superlearner <- function(data, method = "superlearner", SL.learners 
     verbose = FALSE
   )
   # browser()
-  ps <- predict(fit, newdata = X, type = "response")$pred
+  ps <- clip_ps(predict(fit, newdata = X, type = "response")$pred, ps_bound)
   ## weights for ATT
   weights <- 1.0*(data[, "A"] == 1) + (data[, "A"] == 0)*ps/(1 - ps)
   return(coef(lm(Y ~ A, data = data, weights = weights))["A"])
 }
 
-psw <- function(Y, A, W, method = c("cbps", "glmnet", "superlearner"), R = 100, SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart")){
+## ps_bound applies to the glmnet and superlearner propensity models (CBPS returns weights directly)
+psw <- function(Y, A, W, method = c("cbps", "glmnet", "superlearner"), R = 100, SL.learners = c("SL.glmnet", "SL.xgb", "SL.rpart"),
+                ps_bound = NULL){
   adat <- cbind(Y, A, W) %>% as.data.frame()
   if(method == "cbps"){
     out_boot <- bootm(adat, "psw_onetime_cbps", R = R, method = method)
@@ -331,16 +349,17 @@ psw <- function(Y, A, W, method = c("cbps", "glmnet", "superlearner"), R = 100, 
     weights <- fit$weights
     method <- "psw-cbps"
   }else if(method == "glmnet"){
-    out_boot <- bootm(adat, "psw_onetime_glmnet", R = R, method = method)
+    out_boot <- bootm(adat, "psw_onetime_glmnet", R = R, method = method, ps_bound = ps_bound)
     X <- adat %>% dplyr::select(-A, -Y)
     fit <- cv.glmnet(as.matrix(X), adat[, "A"], family = "binomial")
-    ps <- predict(fit, newx = as.matrix(X), s = "lambda.1se", type = "response")
+    ps <- clip_ps(predict(fit, newx = as.matrix(X), s = "lambda.1se", type = "response"), ps_bound)
     ## weights for ATT
     weights <- 1.0*(adat[, "A"] == 1) + (adat[, "A"] == 0)*ps/(1 - ps)
     method <- "psw-glmnet"
   }else if(method == "superlearner"){
     # browser()
-    out_boot <- bootm(adat, "psw_onetime_superlearner", R = R, method = method, SL.learners = SL.learners)
+    out_boot <- bootm(adat, "psw_onetime_superlearner", R = R, method = method, SL.learners = SL.learners,
+                      ps_bound = ps_bound)
     X <- adat %>% dplyr::select(-A, -Y)
     fit <- SuperLearner::SuperLearner(
       Y = adat[, "A"],
@@ -349,7 +368,7 @@ psw <- function(Y, A, W, method = c("cbps", "glmnet", "superlearner"), R = 100, 
       cvControl = list(V = 5),
       verbose = F
     )
-    ps <- predict(fit, newdata = X, type = "response")$pred
+    ps <- clip_ps(predict(fit, newdata = X, type = "response")$pred, ps_bound)
     ## weights for ATT
     weights <- 1.0*(adat[, "A"] == 1) + (adat[, "A"] == 0)*ps/(1 - ps)
     method <- "psw-superlearner"
@@ -437,6 +456,9 @@ one_sim <- function(n1 = 50, control_ratio = 2,
                     nfolds = 5, seed = 123456, B = 100,
                     tmle_gbound = NULL,
                     dml_trim = 1e-12,
+                    ## common propensity bound [ps_bound, 1 - ps_bound] for DML, TMLE, AIPW and PSW;
+                    ## when set it overrides tmle_gbound and dml_trim. NULL keeps the old behaviour.
+                    ps_bound = NULL,
                     ## method = c("dml", "tmle", "oracle", 
                     ## "G-ext", "G-superlearner", "G-glmnet",
                     ## "psw-cbps", "psw-glmnet", "psw-superlearner")
@@ -447,6 +469,10 @@ one_sim <- function(n1 = 50, control_ratio = 2,
                                 "G-superlearner", "G-glmnet",
                                 "psw-glmnet", "psw-superlearner")){
   rlib_path <- "/home/sunhud/Projects/simulation_external_control/rlib"
+  if(!is.null(ps_bound)){
+    tmle_gbound <- ps_bound
+    dml_trim <- ps_bound
+  }
   library(DoubleML, lib.loc = rlib_path)
   library(mlr3, lib.loc = rlib_path)
   library(mlr3learners, lib.loc = rlib_path)
@@ -551,17 +577,19 @@ one_sim <- function(n1 = 50, control_ratio = 2,
     }else if(methods_full[ii] %in% c("psw-cbps", "psw-glmnet", "psw-superlearner")){
       SL.learners <- c("SL.glmnet", "SL.xgb", "SL.rpart")
       method <- strsplit(methods_full[ii], split = "-")[[1]][2]
-      result_list[[ii]] <- psw(Y, A, W, method = method, R = B, SL.learners = SL.learners)
+      result_list[[ii]] <- psw(Y, A, W, method = method, R = B, SL.learners = SL.learners,
+                               ps_bound = ps_bound)
       ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                               trt = A, weights = result_list[[ii]]$weights)
     }else if(methods_full[ii] %in% c("G-superlearner", "G-glmnet")){
       method <- strsplit(methods_full[ii], split = "-")[[1]][2]
-      result_list[[ii]] <- aipw(Y, A, W, method = method, R = B, SL.learners = SL.learners)
+      result_list[[ii]] <- aipw(Y, A, W, method = method, R = B, SL.learners = SL.learners,
+                                ps_bound = ps_bound)
       ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                               trt = A, ps = result_list[[ii]]$ps)
     }else if(methods_full[ii] %in% c("aipw-superlearner")){
       method <- strsplit(methods_full[ii], split = "-")[[1]][2]
-      result_list[[ii]] <- aipw(Y, A, W, method = method, R = B)
+      result_list[[ii]] <- aipw(Y, A, W, method = method, R = B, ps_bound = ps_bound)
       ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                               trt = A, ps = result_list[[ii]]$ps)
     }

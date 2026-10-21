@@ -2,10 +2,14 @@ library(dplyr)
 library(ggplot2)
 
 # Run from the project root:
-#   Rscript src/summarize_xgb_final.R
+#   Rscript src/summarize_xgb_final.R [result_tag]
+# result_tag "xgb_final_ps01" (default): rerun with all propensity scores clipped to [0.01, 0.99]
+#            "xgb_final":                 first final run (1e-12 for DML/TMLE, no bound for AIPW/PSW)
 
+args <- commandArgs(trailingOnly = TRUE)
+result_tag <- if (length(args) >= 1) args[[1]] else "xgb_final_ps01"
 final_dir <- file.path("data", "xgb_final")
-out_dir <- file.path("reports", "xgb_final")
+out_dir <- file.path("reports", result_tag)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 scenarios <- c("linear", "nonlinear")
@@ -45,8 +49,8 @@ read_final <- function() {
   bind_rows(lapply(scenarios, function(scenario) {
     bind_rows(lapply(final_batches, function(batch) {
       read_result_batch(
-        file.path(final_dir, sprintf("result_latent_%s_xgb_final_%d.rds",
-                                     scenario, batch)),
+        file.path(final_dir, sprintf("result_latent_%s_%s_%d.rds",
+                                     scenario, result_tag, batch)),
         scenario, batch, "Final tuned xgboost"
       )
     }))
@@ -77,34 +81,13 @@ add_replicate_metrics <- function(dat) {
 final <- add_replicate_metrics(read_final())
 previous <- add_replicate_metrics(read_previous())
 
-## Audit of the original (1e-12 propensity clipping) DML estimates
+## Audit of extreme DML estimates (|est| > 100) in this result set
 dml_extremes <- final %>%
   filter(method == "dml-superlearner", !is.na(est), abs(est) > 100) %>%
   select(outcome_scenario, seed, n1, diff_val, trt_eff, est, true_att, se) %>%
   arrange(outcome_scenario, seed, trt_eff)
 write.csv(dml_extremes, file.path(out_dir, "dml_extreme_estimates.csv"),
           row.names = FALSE, na = "")
-
-## Replace DML with the rerun using propensity clipping at [0.01, 0.99]
-## (run_sim_clustermq_xgb_final.R ... dml_only), when all rerun files are present.
-dml_trim_files <- unlist(lapply(scenarios, function(scenario) {
-  setNames(file.path(final_dir, sprintf("result_latent_%s_dml_trim_%d.rds",
-                                        scenario, final_batches)),
-           paste(scenario, final_batches))
-}))
-if (all(file.exists(dml_trim_files))) {
-  dml_trim <- bind_rows(lapply(names(dml_trim_files), function(key) {
-    parts <- strsplit(key, " ")[[1]]
-    read_result_batch(dml_trim_files[[key]], parts[1], as.numeric(parts[2]),
-                      "Final tuned xgboost")
-  })) %>%
-    filter(method == "dml-superlearner") %>%
-    add_replicate_metrics()
-  final <- bind_rows(filter(final, method != "dml-superlearner"), dml_trim)
-  message("DML results replaced by the propensity-clipped (0.01) rerun")
-} else {
-  message("DML rerun files not found; using original DML results (1e-12 clipping)")
-}
 
 summarise_results <- function(dat, expected_n) {
   dat %>%

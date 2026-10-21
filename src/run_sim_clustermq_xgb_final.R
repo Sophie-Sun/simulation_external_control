@@ -7,15 +7,15 @@
 ### see src/tune_xgb_hyperparameters.R.
 ###
 ### Usage:
-###   Rscript src/run_sim_clustermq_xgb_final.R <linear|nonlinear> [seed_start] [seed_end] [dml_only]
+###   Rscript src/run_sim_clustermq_xgb_final.R <linear|nonlinear> [seed_start] [seed_end]
 ###   e.g. Rscript src/run_sim_clustermq_xgb_final.R linear 1 250
 ###        Rscript src/run_sim_clustermq_xgb_final.R linear 251 500
 ###
-### DML clips the propensity score to [0.01, 0.99] (dml_trim). The first final run used the
-### DoubleML default (1e-12), which produced ~1e9 estimates when rpart predicted p = 1.
-### "dml_only" reruns just DML; it is the first method in one_sim(), so the seed, data and
-### DML random stream match the full run. Results go to *_dml_trim_<seed_start>.rds.
-###   e.g. Rscript src/run_sim_clustermq_xgb_final.R linear 1 250 dml_only
+### All propensity-score-based methods (DML, both TMLE variants, AIPW, PSW) clip the estimated
+### propensity to [0.01, 0.99] (ps_bound). The first final run used 1e-12 for DML/TMLE and no
+### bound for AIPW/PSW; DML then produced ~1e9 estimates when rpart predicted p = 1 for controls
+### (see src/diagnose_dml_extreme.R, src/check_ps_extremes.R).
+### Results: data/xgb_final/result_latent_<scenario>_xgb_final_ps01_<seed_start>.rds
 
 library(clustermq)
 library(dplyr)
@@ -34,7 +34,6 @@ args <- commandArgs(trailingOnly = TRUE)
 scenario <- if(length(args) >= 1) args[1] else "linear"
 seed_start <- if(length(args) >= 2) as.integer(args[2]) else 1L
 seed_end <- if(length(args) >= 3) as.integer(args[3]) else 500L
-dml_only <- length(args) >= 4 && args[4] == "dml_only"
 stopifnot(scenario %in% c("linear", "nonlinear"), seed_start <= seed_end)
 
 ## X2 term contributes ~30% of the total prognostic variance in both scenarios
@@ -60,7 +59,6 @@ methods_full <- c("dml-superlearner",
                   "oracle",
                   "G-superlearner",
                   "psw-superlearner")
-if(dml_only) methods_full <- "dml-superlearner"
 
 sim_out <- Q_rows(
   fun = one_sim,
@@ -80,8 +78,7 @@ sim_out <- Q_rows(
     hetero = FALSE,
     hetero_var = "X3",
     hetero_eff = 0.5,
-    tmle_gbound = 1e-12,
-    dml_trim = 0.01,
+    ps_bound = 0.01,
     methods_full = methods_full
   ),
   seed = 2025,
@@ -96,6 +93,7 @@ sim_out <- Q_rows(
   pkgs = c("dplyr", "MASS"),
   export = list(
     generate_X_dist = generate_X_dist,
+    clip_ps = clip_ps,
     gen_data = gen_data,
     SL.xgb = SL.xgb,
     predict.SL.xgb = predict.SL.xgb,
@@ -118,5 +116,5 @@ sim_out <- Q_rows(
 
 saveRDS(sim_out, file = here::here(sprintf("data/xgb_final/result_latent_%s_%s_%d.rds",
                                            scenario,
-                                           if(dml_only) "dml_trim" else "xgb_final",
+                                           "xgb_final_ps01",
                                            seed_start)))
