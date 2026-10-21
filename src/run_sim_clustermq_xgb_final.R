@@ -97,6 +97,7 @@ sim_out <- Q_rows(
     gen_data = gen_data,
     SL.xgb = SL.xgb,
     predict.SL.xgb = predict.SL.xgb,
+    make_xgb_learner = make_xgb_learner,
     define_leaner = define_leaner,
     fdml = fdml,
     ftmle = ftmle,

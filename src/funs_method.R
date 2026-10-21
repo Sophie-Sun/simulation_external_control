@@ -23,6 +23,69 @@ predict.SL.xgb <- function(object, newdata, family, ...){
   predict(object$object, xgboost::xgb.DMatrix(newx))
 }
 
+## mlr3 xgboost learner that stores the booster as raw bytes. DoubleML/mlr3 always store models
+## and copy them with data.table::copy, which fails on xgboost >= 3 boosters (ALTREP:
+## "ALTLIST classes must provide a Set_elt method"). Works with xgboost 1.7 and 3.x.
+make_xgb_learner <- function(task_type = c("regr", "classif"), nrounds = 200, max_depth = 1,
+                             eta = 0.05, min_child_weight = 5, subsample = 0.8){
+  task_type <- match.arg(task_type)
+  xgb_params <- list(max_depth = max_depth, eta = eta, min_child_weight = min_child_weight,
+                     subsample = subsample, nthread = 1)
+  load_raw <- function(raw){
+    if("as_booster" %in% names(formals(xgboost::xgb.load.raw))){
+      xgboost::xgb.load.raw(raw, as_booster = TRUE)
+    }else{
+      xgboost::xgb.load.raw(raw)
+    }
+  }
+  is_classif <- task_type == "classif"
+  cls <- R6::R6Class(
+    paste0(if(is_classif) "Classif" else "Regr", "XgbRaw"),
+    inherit = if(is_classif) mlr3::LearnerClassif else mlr3::LearnerRegr,
+    public = list(
+      initialize = function(){
+        super$initialize(
+          id = paste0(task_type, ".xgboost"),
+          param_set = paradox::ps(),
+          feature_types = c("logical", "integer", "numeric"),
+          predict_types = if(is_classif) c("response", "prob") else "response",
+          properties = if(is_classif) "twoclass" else character(0),
+          packages = "xgboost"
+        )
+      }
+    ),
+    private = list(
+      .train = function(task){
+        x <- as.matrix(task$data(cols = task$feature_names))
+        if(is_classif){
+          y <- as.integer(task$truth() == task$positive)
+          objective <- "binary:logistic"
+        }else{
+          y <- task$truth()
+          objective <- "reg:squarederror"
+        }
+        fit <- xgboost::xgb.train(params = c(list(objective = objective), xgb_params),
+                                  data = xgboost::xgb.DMatrix(x, label = y),
+                                  nrounds = nrounds, verbose = 0)
+        list(raw = xgboost::xgb.save.raw(fit), features = task$feature_names)
+      },
+      .predict = function(task){
+        fit <- load_raw(self$model$raw)
+        x <- as.matrix(task$data(cols = self$model$features))
+        p <- predict(fit, xgboost::xgb.DMatrix(x))
+        if(!is_classif) return(list(response = p))
+        prob <- cbind(p, 1 - p)
+        colnames(prob) <- c(task$positive, task$negative)
+        if(self$predict_type == "prob") list(prob = prob)
+        else list(response = ifelse(p >= 0.5, task$positive, task$negative))
+      }
+    )
+  )
+  lrn_xgb <- cls$new()
+  if(is_classif) lrn_xgb$predict_type <- "prob"
+  lrn_xgb
+}
+
 define_leaner <- function(learners = c("rpart", "cv_glmnet", "xgboost"), 
                           predict_type = "response",
                           resamp.folds = 5){
@@ -37,9 +100,10 @@ define_leaner <- function(learners = c("rpart", "cv_glmnet", "xgboost"),
   pipe_learners <- vector(mode = "list", length = length(learners))
   for(ii in 1:length(learners)){
     if(learners[ii] == "xgboost"){
-      m_lrn <- lrn(m_string[ii], predict_type = predict_type,
-                   nrounds = 200, max_depth = 1, eta = 0.05,
-                   min_child_weight = 5, subsample = 0.8, nthread = 1, verbose = 0)
+      m_lrn <- make_xgb_learner(if(predict_type == "prob") "classif" else "regr",
+                                nrounds = 200, max_depth = 1, eta = 0.05,
+                                min_child_weight = 5, subsample = 0.8)
+      m_lrn$predict_type <- predict_type
     }else{
       m_lrn <- lrn(m_string[ii], predict_type = predict_type)
     }

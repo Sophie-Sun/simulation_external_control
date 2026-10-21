@@ -88,6 +88,7 @@ sim_out <- Q_rows(
   export = list(
     generate_X_dist = generate_X_dist,
     gen_data = gen_data,
+    make_xgb_learner = make_xgb_learner,
     define_leaner = define_leaner,
     fdml = fdml,
     ftmle = ftmle,
