@@ -1,6 +1,11 @@
 ### Reproduce the DML outlier at seed 310, n1 = 40, latent diff_val = 1.
 ### Run on Davinci from the project root:
-###   Rscript src/diagnose_dml_extreme.R <linear|nonlinear> [seed] [n1] [diff_val]
+###   Rscript src/diagnose_dml_extreme.R <linear|nonlinear> [seed] [n1] [diff_val] [dml_trim]
+### Needs the same environment as the simulation workers: with xgboost >= 3, DoubleML 1.0.1 +
+### mlr3 0.23 fail in resample() (data.table::copy cannot copy xgboost ALTREP models).
+### Finding (reproduced locally with xgboost 1.7.11.1): in cross-fitting fold 2 the stacked
+### propensity model put all weight on rpart, whose pure leaf gave p = 1 for controls 13, 45, 49;
+### with the 1e-12 default clipping their ATT weights were ~1e12-1e14.
 
 library(dplyr)
 source(file.path("src", "generate_X_dist.R"))
@@ -12,6 +17,7 @@ scenario <- if (length(args) >= 1) args[[1]] else "linear"
 seed     <- if (length(args) >= 2) as.integer(args[[2]]) else 310L
 n1       <- if (length(args) >= 3) as.numeric(args[[3]]) else 40
 diff_val <- if (length(args) >= 4) as.numeric(args[[4]]) else 1
+dml_trim <- if (length(args) >= 5) as.numeric(args[[5]]) else 1e-12
 if (!scenario %in% c("linear", "nonlinear")) {
   stop("scenario must be 'linear' or 'nonlinear'")
 }
@@ -62,11 +68,11 @@ A <- adat$trt
 
 fit <- fdml(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5,
             learners = c("rpart", "cv_glmnet", "xgboost"),
-            diagnostics = TRUE)
+            trimming_threshold = dml_trim, diagnostics = TRUE)
 m_dml <- fit$dml_model
 
-cat(sprintf("\n== Scenario: %s, seed %d, n1 = %g, diff_val = %g ==\n",
-            scenario, seed, n1, diff_val))
+cat(sprintf("\n== Scenario: %s, seed %d, n1 = %g, diff_val = %g, dml_trim = %g ==\n",
+            scenario, seed, n1, diff_val, dml_trim))
 cat("\n== DML estimate ==\n")
 print(fit$est)
 cat("\nY range:", paste(signif(range(Y), 4), collapse = " to "), "\n")

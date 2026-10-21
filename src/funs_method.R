@@ -73,6 +73,7 @@ fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5,
                  learners = c("rpart", "cv_glmnet", "xgboost"),
                  B = 100,
                  boot_method = "normal",
+                 trimming_threshold = 1e-12,
                  diagnostics = FALSE){
   ensemble_pipe_regr <- define_leaner(learners = learners, 
                                       predict_type = "response", resamp.folds = resamp.folds1)
@@ -87,12 +88,13 @@ fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5,
                            ml_g = ensemble_pipe_regr,
                            ml_m = ensemble_pipe_classif,  
                            n_folds = nfolds, 
-                           score = "ATTE")
+                           score = "ATTE",
+                           ## propensity clipped to [thr, 1 - thr]; the DoubleML default (1e-12)
+                           ## lets a pure rpart leaf (p = 1) give a control weight of ~1e12
+                           trimming_threshold = trimming_threshold)
   
   # Fit DML
-  ## Fitted learners are never used downstream, and storing them fails with
-  ## xgboost >= 3 (ALTREP model objects cannot be copied by mlr3/data.table).
-  m_dml$fit(store_predictions = TRUE, store_models = FALSE)
+  m_dml$fit(store_predictions = TRUE, store_models = TRUE)
   
   # Multiplier bootstrap
   m_dml$bootstrap(method = boot_method, n_rep_boot = B)
@@ -434,6 +436,7 @@ one_sim <- function(n1 = 50, control_ratio = 2,
                     hetero_eff = 0.5,
                     nfolds = 5, seed = 123456, B = 100,
                     tmle_gbound = NULL,
+                    dml_trim = 1e-12,
                     ## method = c("dml", "tmle", "oracle", 
                     ## "G-ext", "G-superlearner", "G-glmnet",
                     ## "psw-cbps", "psw-glmnet", "psw-superlearner")
@@ -498,7 +501,8 @@ one_sim <- function(n1 = 50, control_ratio = 2,
         learners <- c("cv_glmnet")
       }
       result_list[[ii]] <- fdml(Y, A, W, nfolds = nfolds, resamp.folds1 = 5,
-                                resamp.folds2 = 5, learners = learners)
+                                resamp.folds2 = 5, learners = learners,
+                                trimming_threshold = dml_trim)
       ps_list[[ii]] <- smdEss(X = adat %>% dplyr::select(starts_with("X")),
                               trt = A, ps = result_list[[ii]]$ps) 
     }else if(methods_full[ii] %in% c("tmle-superlearner", "tmle-glmnet", 

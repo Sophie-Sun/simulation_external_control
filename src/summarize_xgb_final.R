@@ -77,6 +77,35 @@ add_replicate_metrics <- function(dat) {
 final <- add_replicate_metrics(read_final())
 previous <- add_replicate_metrics(read_previous())
 
+## Audit of the original (1e-12 propensity clipping) DML estimates
+dml_extremes <- final %>%
+  filter(method == "dml-superlearner", !is.na(est), abs(est) > 100) %>%
+  select(outcome_scenario, seed, n1, diff_val, trt_eff, est, true_att, se) %>%
+  arrange(outcome_scenario, seed, trt_eff)
+write.csv(dml_extremes, file.path(out_dir, "dml_extreme_estimates.csv"),
+          row.names = FALSE, na = "")
+
+## Replace DML with the rerun using propensity clipping at [0.01, 0.99]
+## (run_sim_clustermq_xgb_final.R ... dml_only), when all rerun files are present.
+dml_trim_files <- unlist(lapply(scenarios, function(scenario) {
+  setNames(file.path(final_dir, sprintf("result_latent_%s_dml_trim_%d.rds",
+                                        scenario, final_batches)),
+           paste(scenario, final_batches))
+}))
+if (all(file.exists(dml_trim_files))) {
+  dml_trim <- bind_rows(lapply(names(dml_trim_files), function(key) {
+    parts <- strsplit(key, " ")[[1]]
+    read_result_batch(dml_trim_files[[key]], parts[1], as.numeric(parts[2]),
+                      "Final tuned xgboost")
+  })) %>%
+    filter(method == "dml-superlearner") %>%
+    add_replicate_metrics()
+  final <- bind_rows(filter(final, method != "dml-superlearner"), dml_trim)
+  message("DML results replaced by the propensity-clipped (0.01) rerun")
+} else {
+  message("DML rerun files not found; using original DML results (1e-12 clipping)")
+}
+
 summarise_results <- function(dat, expected_n) {
   dat %>%
     group_by(outcome_scenario, n1, n0, diff_val, trt_eff, method) %>%
@@ -129,13 +158,6 @@ summarise_results <- function(dat, expected_n) {
 final_summary <- summarise_results(final, final_n_rep) %>%
   arrange(outcome_scenario, n1, diff_val, trt_eff, method)
 write.csv(final_summary, file.path(out_dir, "simulation_summary.csv"),
-          row.names = FALSE, na = "")
-
-dml_extremes <- final %>%
-  filter(method == "dml-superlearner", !is.na(est), abs(est) > 100) %>%
-  select(outcome_scenario, seed, n1, diff_val, trt_eff, est, true_att, se) %>%
-  arrange(outcome_scenario, seed, trt_eff)
-write.csv(dml_extremes, file.path(out_dir, "dml_extreme_estimates.csv"),
           row.names = FALSE, na = "")
 
 previous_summary <- summarise_results(previous, previous_n_rep) %>%

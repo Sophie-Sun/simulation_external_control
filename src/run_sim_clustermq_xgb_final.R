@@ -7,9 +7,15 @@
 ### see src/tune_xgb_hyperparameters.R.
 ###
 ### Usage:
-###   Rscript src/run_sim_clustermq_xgb_final.R <linear|nonlinear> [seed_start] [seed_end]
+###   Rscript src/run_sim_clustermq_xgb_final.R <linear|nonlinear> [seed_start] [seed_end] [dml_only]
 ###   e.g. Rscript src/run_sim_clustermq_xgb_final.R linear 1 250
 ###        Rscript src/run_sim_clustermq_xgb_final.R linear 251 500
+###
+### DML clips the propensity score to [0.01, 0.99] (dml_trim). The first final run used the
+### DoubleML default (1e-12), which produced ~1e9 estimates when rpart predicted p = 1.
+### "dml_only" reruns just DML; it is the first method in one_sim(), so the seed, data and
+### DML random stream match the full run. Results go to *_dml_trim_<seed_start>.rds.
+###   e.g. Rscript src/run_sim_clustermq_xgb_final.R linear 1 250 dml_only
 
 library(clustermq)
 library(dplyr)
@@ -28,6 +34,7 @@ args <- commandArgs(trailingOnly = TRUE)
 scenario <- if(length(args) >= 1) args[1] else "linear"
 seed_start <- if(length(args) >= 2) as.integer(args[2]) else 1L
 seed_end <- if(length(args) >= 3) as.integer(args[3]) else 500L
+dml_only <- length(args) >= 4 && args[4] == "dml_only"
 stopifnot(scenario %in% c("linear", "nonlinear"), seed_start <= seed_end)
 
 ## X2 term contributes ~30% of the total prognostic variance in both scenarios
@@ -53,6 +60,7 @@ methods_full <- c("dml-superlearner",
                   "oracle",
                   "G-superlearner",
                   "psw-superlearner")
+if(dml_only) methods_full <- "dml-superlearner"
 
 sim_out <- Q_rows(
   fun = one_sim,
@@ -73,6 +81,7 @@ sim_out <- Q_rows(
     hetero_var = "X3",
     hetero_eff = 0.5,
     tmle_gbound = 1e-12,
+    dml_trim = 0.01,
     methods_full = methods_full
   ),
   seed = 2025,
@@ -107,5 +116,7 @@ sim_out <- Q_rows(
   )
 )
 
-saveRDS(sim_out, file = here::here(sprintf("data/xgb_final/result_latent_%s_xgb_final_%d.rds",
-                                           scenario, seed_start)))
+saveRDS(sim_out, file = here::here(sprintf("data/xgb_final/result_latent_%s_%s_%d.rds",
+                                           scenario,
+                                           if(dml_only) "dml_trim" else "xgb_final",
+                                           seed_start)))
