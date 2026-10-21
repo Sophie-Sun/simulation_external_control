@@ -1,0 +1,5 @@
+"method","n_datasets","n_with_ctrl_gt99","pct_with_ctrl_gt99","n_with_ctrl_eq1","max_ctrl_weight"
+"DML",1200,0,0,0,24.2088080782492
+"TMLE (xgb in g)",1200,0,0,0,24.1169614365854
+"TMLE (no xgb in g)",1200,0,0,0,28.7474651909496
+"AIPW / PSW",1200,0,0,0,17.4769658709991
