@@ -336,6 +336,12 @@ plot_colors <- c(
   "DML" = "#D55E00", "AIPW" = "#009E73",
   "G-comp" = "#CC79A7", "PSW" = "#E69F00", "Oracle" = "#000000"
 )
+plot_linetypes <- c(
+  "TMLE (xgb in g)" = "solid",
+  "TMLE (no xgb in g)" = "dashed",
+  "DML" = "dotdash", "AIPW" = "longdash",
+  "G-comp" = "twodash", "PSW" = "dotted", "Oracle" = "12345678"
+)
 
 plot_metric <- function(dat, scenario, metric, y_label, reference = NULL,
                         name = metric, include_oracle = TRUE) {
@@ -343,15 +349,17 @@ plot_metric <- function(dat, scenario, metric, y_label, reference = NULL,
     filter(outcome_scenario == scenario, !is.na(.data[[metric]]))
   if (!include_oracle) pdat <- filter(pdat, method != "oracle")
   p <- ggplot(pdat, aes(x = n1, y = .data[[metric]], color = method_label,
-                        group = method_label)) +
+                        linetype = method_label, group = method_label)) +
     geom_line(linewidth = 0.7) +
     geom_point(size = 1.5) +
     facet_grid(effect ~ imbalance) +
     scale_x_continuous(breaks = c(20, 40, 60, 100)) +
     scale_color_manual(values = plot_colors, drop = FALSE) +
-    labs(x = "Number of treated subjects", y = y_label, color = "Method") +
+    scale_linetype_manual(values = plot_linetypes, drop = FALSE) +
+    labs(x = "Number of treated subjects", y = y_label, color = "Method",
+         linetype = "Method") +
     theme_bw(base_size = 14) +
-    theme(legend.position = "bottom")
+    theme(legend.position = "bottom", legend.key.width = unit(1.5, "cm"))
   if (!is.null(reference)) {
     p <- p + geom_hline(yintercept = reference, linetype = "dashed",
                         color = "grey45")
