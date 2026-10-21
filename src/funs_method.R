@@ -90,7 +90,9 @@ fdml <- function(Y, A, W, nfolds = 3, resamp.folds1 = 5, resamp.folds2 = 5,
                            score = "ATTE")
   
   # Fit DML
-  m_dml$fit(store_predictions = TRUE, store_models = TRUE)
+  ## Fitted learners are never used downstream, and storing them fails with
+  ## xgboost >= 3 (ALTREP model objects cannot be copied by mlr3/data.table).
+  m_dml$fit(store_predictions = TRUE, store_models = FALSE)
   
   # Multiplier bootstrap
   m_dml$bootstrap(method = boot_method, n_rep_boot = B)
