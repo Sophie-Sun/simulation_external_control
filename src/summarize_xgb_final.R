@@ -6,10 +6,19 @@ library(ggplot2)
 # result_tag "xgb_final_ps01" (default): rerun with all propensity scores clipped to [0.01, 0.99]
 #            "xgb_final":                 first final run (1e-12 for DML/TMLE, no bound for AIPW/PSW)
 
+#   Rscript src/summarize_xgb_final.R xgb_final exclude_dml_extreme
+#     preview of the first final run with DML estimates |est| > 100 removed
+#     (written to reports/xgb_final_preview_no_dml_outlier/)
+
 args <- commandArgs(trailingOnly = TRUE)
 result_tag <- if (length(args) >= 1) args[[1]] else "xgb_final_ps01"
+exclude_dml_extreme <- length(args) >= 2 && args[[2]] == "exclude_dml_extreme"
 final_dir <- file.path("data", "xgb_final")
-out_dir <- file.path("reports", result_tag)
+out_dir <- file.path("reports", if (exclude_dml_extreme) {
+  paste0(result_tag, "_preview_no_dml_outlier")
+} else {
+  result_tag
+})
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 scenarios <- c("linear", "nonlinear")
@@ -88,6 +97,13 @@ dml_extremes <- final %>%
   arrange(outcome_scenario, seed, trt_eff)
 write.csv(dml_extremes, file.path(out_dir, "dml_extreme_estimates.csv"),
           row.names = FALSE, na = "")
+
+## Preview only: drop the extreme DML estimates (counted as failed replicates)
+if (exclude_dml_extreme) {
+  final <- final %>%
+    filter(!(method == "dml-superlearner" & !is.na(est) & abs(est) > 100))
+  message("PREVIEW: removed ", nrow(dml_extremes), " extreme DML estimate(s)")
+}
 
 summarise_results <- function(dat, expected_n) {
   dat %>%
