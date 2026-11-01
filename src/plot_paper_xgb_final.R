@@ -5,7 +5,7 @@
 ### Usage (from the project root), after src/summarize_xgb_final.R has written the summary:
 ###   Rscript src/plot_paper_xgb_final.R [summary_dir] [output_dir]
 ### Defaults:
-###   summary_dir = reports/xgb_final_preview_no_dml_outlier   (first run, extreme DML replicate
+###   summary_dir = reports/xgb_final   (first run, extreme DML replicate
 ###                                                             counted as a numerical failure)
 ###   output_dir  = <summary_dir>/paper
 ### For the rerun use e.g. Rscript src/plot_paper_xgb_final.R reports/xgb_final_ps01
@@ -15,7 +15,7 @@ library(ggplot2)
 
 args <- commandArgs(trailingOnly = TRUE)
 summary_dir <- if (length(args) >= 1) args[[1]] else
-  file.path("reports", "xgb_final_preview_no_dml_outlier")
+  file.path("reports", "xgb_final")
 output_dir <- if (length(args) >= 2) args[[2]] else file.path(summary_dir, "paper")
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 

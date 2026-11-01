@@ -3,7 +3,7 @@ library(ggplot2)
 
 # Run from the project root:
 #   Rscript src/summarize_xgb_final.R [result_tag] [exclude_dml_extreme|include_dml_extreme] [output_dir] [compare_previous]
-# Defaults reproduce xgb_final_preview_no_dml_outlier from the original final run.
+# Defaults reproduce reports/xgb_final from the original final run.
 # Use include_dml_extreme to retain all estimates as a sensitivity analysis.
 # compare_previous additionally requires the archived xgb_1008 result files in data/.
 
@@ -15,9 +15,9 @@ exclude_dml_extreme <- exclusion_mode == "exclude_dml_extreme"
 compare_previous <- "compare_previous" %in% args
 final_dir <- file.path("data", "xgb_final")
 out_dir <- if (length(args) >= 3) args[[3]] else file.path("reports", if (exclude_dml_extreme) {
-  paste0(result_tag, "_preview_no_dml_outlier")
-} else {
   result_tag
+} else {
+  paste0(result_tag, "_unfiltered")
 })
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 

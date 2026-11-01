@@ -18,7 +18,7 @@ summary_env$commandArgs <- function(trailingOnly = FALSE) {
   c("xgb_final", "exclude_dml_extreme", output_dir)
 }
 sys.source("src/summarize_xgb_final.R", envir = summary_env)
-baseline_dir <- file.path("reports", "xgb_final_preview_no_dml_outlier")
+baseline_dir <- file.path("reports", "xgb_final")
 for (name in c("simulation_summary.csv", "dml_extreme_estimates.csv",
                "paired_tmle_g_library_comparison.csv")) {
   actual <- read.csv(file.path(output_dir, name))

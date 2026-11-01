@@ -1,4 +1,4 @@
-run_id: xgb_final_preview_no_dml_outlier
+run_id: xgb_final
 raw_result_tag: xgb_final
 original_git_commit: null
 original_run_date: null
@@ -82,9 +82,9 @@ scripts:
 outputs:
   raw_results_directory: data/xgb_final
   input_checksums: reports/reproducibility/final_input_checksums.csv
-  machine_readable_summary: reports/xgb_final_preview_no_dml_outlier/simulation_summary.csv
-  exclusion_audit: reports/xgb_final_preview_no_dml_outlier/dml_extreme_estimates.csv
-  figures_directory: reports/xgb_final_preview_no_dml_outlier/paper
+  machine_readable_summary: reports/xgb_final/simulation_summary.csv
+  exclusion_audit: reports/xgb_final/dml_extreme_estimates.csv
+  figures_directory: reports/xgb_final/paper
   tuning_directory: reports/xgb_tuning
 
 quality_control:
