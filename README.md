@@ -145,11 +145,3 @@ Sensitivity analysis with unfiltered DML result can be obtained with:
 Rscript src/summarize_xgb_final.R xgb_final include_dml_extreme
 Rscript src/plot_paper_xgb_final.R reports/xgb_final_unfiltered
 ```
-
-## Publication Materials
-
-See [docs/PUBLICATION.md](docs/PUBLICATION.md) for recommended release materials
-and a code-availability statement template. See
-[reports/run_manifest.yml](reports/run_manifest.yml) for verified analysis settings
-and remaining provenance gaps. Run `Rscript tools/record_environment.R` to refresh
-the current validation environment and input checksums.

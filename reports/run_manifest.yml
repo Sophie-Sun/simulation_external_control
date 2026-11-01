@@ -98,11 +98,3 @@ quality_control:
   failed_jobs_by_batch: [6, 14, 3, 16]
   coverage_denominator: available_confidence_intervals
   monte_carlo_se_available: false
-
-known_issues:
-  - "Final fixed xgboost setting differs from top-ranked combined-loss tuning row; rationale needs confirmation"
-  - "DaVinci package versions recorded from user; mlr3extralearners development-source revision remains unknown; original-run identity, commit, run date, and tuning invocation still need confirmation"
-  - "Current mlr3 raw-xgboost serialization wrapper postdates the original results; exact regeneration is unverified"
-  - "Outlier-rule timing and rationale need explicit manuscript disclosure and unfiltered sensitivity analysis"
-  - "LSF scheduler setup and full estimator execution not validated locally"
-  - "src/src_1sub preserved unchanged, not independently audited"

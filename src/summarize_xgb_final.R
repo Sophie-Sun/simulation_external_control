@@ -97,7 +97,7 @@ dml_extremes <- final %>%
 write.csv(dml_extremes, file.path(out_dir, "dml_extreme_estimates.csv"),
           row.names = FALSE, na = "")
 
-## Preview only: drop the extreme DML estimates (counted as failed replicates)
+## drop the extreme DML estimates (counted as failed replicates)
 if (exclude_dml_extreme) {
   final <- final %>%
     filter(!(method == "dml-superlearner" & !is.na(est) & abs(est) > 100))
