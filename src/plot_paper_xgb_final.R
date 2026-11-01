@@ -81,6 +81,7 @@ type1_data <- result_summary %>% filter(trt_eff == 0, method != "Oracle")
 specs <- list(
   rmse = list(dat = result_summary, y = "rmse", label = "RMSE"),
   bias = list(dat = result_summary, y = "mean_bias", label = "Mean bias", ref = 0),
+  median_bias = list(dat = result_summary, y = "median_bias", label = "Median bias", ref = 0),
   percent_bias = list(dat = result_summary %>% filter(!is.na(pct_bias)), y = "pct_bias",
                       label = "Percent bias (%)", ref = 0),
   coverage = list(dat = result_summary, y = "coverage", label = "95% CI coverage",

@@ -8,3 +8,7 @@ rlib/*
 *.out
 *.Rout
 logs/
+.DS_Store
+Rplots.pdf
+src/explore_code/
+src/old_code/

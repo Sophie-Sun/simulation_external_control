@@ -532,18 +532,19 @@ one_sim <- function(n1 = 50, control_ratio = 2,
                                 "oracle", 
                                 "G-superlearner", "G-glmnet",
                                 "psw-glmnet", "psw-superlearner")){
-  rlib_path <- "/home/sunhud/Projects/simulation_external_control/rlib"
+  rlib_path <- Sys.getenv("SIM_R_LIB", file.path(getwd(), "rlib"))
+  rlib_paths <- if (dir.exists(rlib_path)) c(rlib_path, .libPaths()) else .libPaths()
   if(!is.null(ps_bound)){
     tmle_gbound <- ps_bound
     dml_trim <- ps_bound
   }
-  library(DoubleML, lib.loc = rlib_path)
-  library(mlr3, lib.loc = rlib_path)
-  library(mlr3learners, lib.loc = rlib_path)
-  library(mlr3tuning, lib.loc = rlib_path)
-  library(mlr3pipelines, lib.loc = rlib_path)
-  library(mlr3extralearners, lib.loc = rlib_path)
-  library(tmle, lib.loc = rlib_path)
+  library(DoubleML, lib.loc = rlib_paths)
+  library(mlr3, lib.loc = rlib_paths)
+  library(mlr3learners, lib.loc = rlib_paths)
+  library(mlr3tuning, lib.loc = rlib_paths)
+  library(mlr3pipelines, lib.loc = rlib_paths)
+  library(mlr3extralearners, lib.loc = rlib_paths)
+  library(tmle, lib.loc = rlib_paths)
   library(CBPS)
   library(glmnet)
   library(SuperLearner)

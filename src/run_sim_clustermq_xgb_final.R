@@ -7,23 +7,21 @@
 ### see src/tune_xgb_hyperparameters.R.
 ###
 ### Usage:
-###   Rscript src/run_sim_clustermq_xgb_final.R <linear|nonlinear> [seed_start] [seed_end] [n_workers]
+###   Rscript src/run_sim_clustermq_xgb_final.R <linear|nonlinear> [seed_start] [seed_end] [n_workers] [xgb_final|xgb_final_ps01]
 ###   e.g. Rscript src/run_sim_clustermq_xgb_final.R linear 1 1 10       # smoke test (36 rows)
 ###        Rscript src/run_sim_clustermq_xgb_final.R linear 1 250
 ###        Rscript src/run_sim_clustermq_xgb_final.R linear 251 500
 ### Run the master inside tmux/screen and keep it alive until it finishes. Worker logs:
 ### logs/xgb_final_<scenario>_<seed_start>/worker_<index>.log
 ###
-### All propensity-score-based methods (DML, both TMLE variants, AIPW, PSW) clip the estimated
-### propensity to [0.01, 0.99] (ps_bound). The first final run used 1e-12 for DML/TMLE and no
-### bound for AIPW/PSW; DML then produced ~1e9 estimates when rpart predicted p = 1 for controls
-### (see src/diagnose_dml_extreme.R, src/check_ps_extremes.R).
-### Results: data/xgb_final/result_latent_<scenario>_xgb_final_ps01_<seed_start>.rds
+### The default xgb_final configuration uses 1e-12 for DML/TMLE and no bound for AIPW/PSW.
+### xgb_final_ps01 is an optional sensitivity run with a common [0.01, 0.99] bound.
+### Results: data/xgb_final/result_latent_<scenario>_<result_tag>_<seed_start>.rds
 
 library(clustermq)
 library(dplyr)
 library(SuperLearner)
-options(clustermq.scheduler = "lsf")
+options(clustermq.scheduler = Sys.getenv("CLUSTERMQ_SCHEDULER", "lsf"))
 here::i_am("src/run_sim_clustermq_xgb_final.R")
 
 lgr::get_logger("mlr3")$set_threshold("warn")
@@ -41,9 +39,17 @@ seed_end <- if(length(args) >= 3) as.integer(args[3]) else 500L
 ## number of rows: one worker per row floods LSF, and workers that start after the master has
 ## finished exit with code 1 (too many exits close the nodes).
 n_workers <- if(length(args) >= 4) as.integer(args[4]) else 200L
-stopifnot(scenario %in% c("linear", "nonlinear"), seed_start <= seed_end, n_workers >= 1)
+result_tag <- if(length(args) >= 5) args[5] else "xgb_final"
+stopifnot(scenario %in% c("linear", "nonlinear"), seed_start >= 1,
+          seed_start <= seed_end, n_workers >= 1,
+          result_tag %in% c("xgb_final", "xgb_final_ps01"))
+result_dir <- here::here("data", "xgb_final")
+dir.create(result_dir, recursive = TRUE, showWarnings = FALSE)
+result_path <- file.path(result_dir, sprintf("result_latent_%s_%s_%d.rds",
+                                           scenario, result_tag, seed_start))
+if (file.exists(result_path)) stop("Refusing to overwrite existing results: ", result_path)
 
-log_dir <- here::here("logs", paste0("xgb_final_", scenario, "_", seed_start))
+log_dir <- here::here("logs", paste0(result_tag, "_", scenario, "_", seed_start))
 dir.create(log_dir, recursive = TRUE, showWarnings = FALSE)
 
 ## X2 term contributes ~30% of the total prognostic variance in both scenarios
@@ -88,7 +94,9 @@ sim_out <- Q_rows(
     hetero = FALSE,
     hetero_var = "X3",
     hetero_eff = 0.5,
-    ps_bound = 0.01,
+    tmle_gbound = 1e-12,
+    dml_trim = 1e-12,
+    ps_bound = if (result_tag == "xgb_final_ps01") 0.01 else NULL,
     methods_full = methods_full
   ),
   seed = 2025,
@@ -127,7 +135,4 @@ sim_out <- Q_rows(
   )
 )
 
-saveRDS(sim_out, file = here::here(sprintf("data/xgb_final/result_latent_%s_%s_%d.rds",
-                                           scenario,
-                                           "xgb_final_ps01",
-                                           seed_start)))
+saveRDS(sim_out, file = result_path)

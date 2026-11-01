@@ -2,19 +2,19 @@ library(dplyr)
 library(ggplot2)
 
 # Run from the project root:
-#   Rscript src/summarize_xgb_final.R [result_tag]
-# result_tag "xgb_final_ps01" (default): rerun with all propensity scores clipped to [0.01, 0.99]
-#            "xgb_final":                 first final run (1e-12 for DML/TMLE, no bound for AIPW/PSW)
-
-#   Rscript src/summarize_xgb_final.R xgb_final exclude_dml_extreme
-#     preview of the first final run with DML estimates |est| > 100 removed
-#     (written to reports/xgb_final_preview_no_dml_outlier/)
+#   Rscript src/summarize_xgb_final.R [result_tag] [exclude_dml_extreme|include_dml_extreme] [output_dir] [compare_previous]
+# Defaults reproduce xgb_final_preview_no_dml_outlier from the original final run.
+# Use include_dml_extreme to retain all estimates as a sensitivity analysis.
+# compare_previous additionally requires the archived xgb_1008 result files in data/.
 
 args <- commandArgs(trailingOnly = TRUE)
-result_tag <- if (length(args) >= 1) args[[1]] else "xgb_final_ps01"
-exclude_dml_extreme <- length(args) >= 2 && args[[2]] == "exclude_dml_extreme"
+result_tag <- if (length(args) >= 1) args[[1]] else "xgb_final"
+exclusion_mode <- if (length(args) >= 2) args[[2]] else "exclude_dml_extreme"
+stopifnot(exclusion_mode %in% c("exclude_dml_extreme", "include_dml_extreme"))
+exclude_dml_extreme <- exclusion_mode == "exclude_dml_extreme"
+compare_previous <- "compare_previous" %in% args
 final_dir <- file.path("data", "xgb_final")
-out_dir <- file.path("reports", if (exclude_dml_extreme) {
+out_dir <- if (length(args) >= 3) args[[3]] else file.path("reports", if (exclude_dml_extreme) {
   paste0(result_tag, "_preview_no_dml_outlier")
 } else {
   result_tag
@@ -88,7 +88,6 @@ add_replicate_metrics <- function(dat) {
 }
 
 final <- add_replicate_metrics(read_final())
-previous <- add_replicate_metrics(read_previous())
 
 ## Audit of extreme DML estimates (|est| > 100) in this result set
 dml_extremes <- final %>%
@@ -159,6 +158,8 @@ final_summary <- summarise_results(final, final_n_rep) %>%
 write.csv(final_summary, file.path(out_dir, "simulation_summary.csv"),
           row.names = FALSE, na = "")
 
+if (compare_previous) {
+previous <- add_replicate_metrics(read_previous())
 previous_summary <- summarise_results(previous, previous_n_rep) %>%
   arrange(outcome_scenario, n1, diff_val, trt_eff, method)
 write.csv(previous_summary, file.path(out_dir, "previous_xgb_summary.csv"),
@@ -273,6 +274,7 @@ paired_overview <- paired_comparison %>%
 write.csv(paired_overview,
           file.path(out_dir, "paired_comparison_overview_diff0.csv"),
           row.names = FALSE, na = "")
+}
 
 # Separate comparison of the two final TMLE g-model libraries, paired on seed
 # and design cell. This isolates the effect of omitting xgboost from g.
@@ -385,4 +387,4 @@ for (scenario in c("Linear", "Nonlinear")) {
 }
 
 cat("Wrote final summaries and figures to ", out_dir, "\n", sep = "")
-cat("Paired prior-vs-final comparison uses diff_val = 0 and seeds 1-100 only.\n")
+if (compare_previous) cat("Paired prior-vs-final comparison uses diff_val = 0 and seeds 1-100 only.\n")

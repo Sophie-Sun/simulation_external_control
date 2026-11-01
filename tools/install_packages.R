@@ -1,34 +1,17 @@
-## Install additional packages that are not available on DaVinci.
-## This will install these packages to your project local rlib/ folder.
-## Please DO NOT push this rlib folder to Gitlab.  
-
-here::i_am("tools/install_packages.R")
-library(here)
-library(withr)
-
-# Create rlib directory if it does not already exist
-if (!dir.exists(here("rlib")))
-  dir.create(here("rlib"))
-
-# Install specific version of packages to rlib folder.
-# NOTE: Use this approach to add additional packages.
-if(!require(gittargets)) {
-  
-  remotes::install_version("synthpop", version = "1.8-0", upgrade = "never", 
-                           lib = here::here("rlib"), 
-                           repos = "https://cloud.r-project.org/")
-  remotes::install_version("splitTools", version = "1.0.1", upgrade = "never", 
-                           lib = here::here("rlib"), 
-                           repos = "https://cloud.r-project.org/")
-  remotes::install_version("tmle", version = "2.0.1.1", upgrade = "never", 
-                           lib = here::here("rlib"), 
-                           repos = "https://cloud.r-project.org/")
-  remotes::install_version("DoubleML", version = "1.0.1", upgrade = "never", 
-                           lib = here::here("rlib"), 
-                           repos = "https://cloud.r-project.org/")
-  remotes::install_version("mlr3verse", version = "0.3.1", upgrade = "never", 
-                            lib = here::here("rlib"), 
-                            repos = "https://cloud.r-project.org/")
-  remotes::install_github("mlr-org/mlr3extralearners", lib = here::here("rlib"))
+args <- commandArgs(trailingOnly = TRUE)
+mode <- if (length(args)) args[[1]] else "analysis"
+stopifnot(mode %in% c("analysis", "simulation"))
+packages <- c("dplyr", "ggplot2")
+if (mode == "simulation") {
+  packages <- c(packages, "MASS", "glmnet", "xgboost", "clustermq", "here",
+                "DoubleML", "mlr3", "mlr3learners", "mlr3tuning", "mlr3pipelines",
+                "mlr3extralearners", "tmle", "CBPS", "SuperLearner", "cobalt",
+                "R6", "paradox", "lgr", "bbotk", "boot", "rpart")
 }
+missing_packages <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
+if (length(missing_packages)) {
+  install.packages(missing_packages, repos = "https://cloud.r-project.org/")
+}
+cat("Dependency check complete for ", mode, ".\n", sep = "")
+cat("This installs available CRAN versions, not a locked historical environment.\n")
 
