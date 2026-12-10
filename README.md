@@ -124,14 +124,6 @@ a list of job results. Successful data frames hold method identifiers, estimates
 standard errors, confidence limits, true ATT, design settings, seeds, and balance
 diagnostics; failed jobs and method-specific errors remain in the raw files.
 
-The selected summarizer removes only DML rows with nonmissing `abs(est) > 100`.
-Six such rows are recorded in
-[dml_extreme_estimates.csv](reports/xgb_final/dml_extreme_estimates.csv).
-Their exclusion increases the reported failure rate, rather than reducing the
-500 attempted-replication denominator. Non-data-frame failed jobs are omitted
-from row binding and likewise count against that denominator. The four batches
-contain 6, 14, 3, and 16 non-data-frame job failures respectively.
-
 Bias and RMSE use available estimates. Coverage and null rejection use available
 confidence intervals; they are conditional on interval availability, not all
 500 attempted replications. `n_success`, `n_ci`, `n_total`, and `failure_pct`
@@ -139,9 +131,4 @@ make these denominators visible. Oracle interval coverage is not reported.
 The summary also includes median bias, percent bias for nonzero effects,
 empirical SD, average SE, and the average-SE/empirical-SD ratio.
 
-Sensitivity analysis with unfiltered DML result can be obtained with:
 
-```sh
-Rscript src/summarize_xgb_final.R xgb_final include_dml_extreme
-Rscript src/plot_paper_xgb_final.R reports/xgb_final_unfiltered
-```
